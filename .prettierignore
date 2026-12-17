@@ -1,0 +1,16 @@
+**/dist/
+**/node_modules/
+**/generated/
+android/**/build/
+android/.gradle/
+android/.kotlin/
+ios/.build/
+examples/expo/.expo/
+yarn.lock
+**/.venv/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.pytest_cache/
+**/target/
+**/vendor/
+**/.phpunit.cache/

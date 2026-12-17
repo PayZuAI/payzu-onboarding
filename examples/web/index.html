@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Abertura de conta — página hospedeira de exemplo</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="importmap">
+      { "imports": { "@payzu/onboarding-web": "/sdk/index.js" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1>Minha empresa</h1>
+      <p>
+        Exemplo de página que embute a jornada de abertura de conta. Cole o <code>embedUrl</code> de uma proposta
+        embutida para esta página.
+      </p>
+    </header>
+    <form id="open">
+      <label for="embed">embedUrl</label>
+      <input
+        id="embed"
+        name="embed"
+        type="url"
+        autocomplete="off"
+        placeholder="https://…/embed/…?o=…&amp;s=…"
+        required
+      />
+      <button type="submit">Abrir a jornada</button>
+    </form>
+    <section id="frame" hidden></section>
+    <aside>
+      <h2>Eventos da jornada</h2>
+      <ul id="events"></ul>
+    </aside>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

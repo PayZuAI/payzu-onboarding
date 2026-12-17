@@ -1,0 +1,68 @@
+{
+  "name": "@payzu/onboarding",
+  "version": "0.2.0",
+  "description": "SDK oficial Node.js da API de abertura de conta PayZu: propostas, jornada por link ou embutida e callbacks.",
+  "author": "PayZu <suporte@payzu.com.br>",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "email": "suporte@payzu.com.br"
+  },
+  "keywords": [
+    "payzu",
+    "abertura de conta",
+    "kyc",
+    "onboarding",
+    "sdk"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node ../../scripts/mark-cjs.mjs dist/cjs && node ../../scripts/copy-generated.mjs",
+    "typecheck": "tsc -p tsconfig.esm.json --noEmit",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "peerDependencies": {
+    "google-auth-library": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "google-auth-library": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "24.10.2",
+    "google-auth-library": "11.2.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  },
+  "sideEffects": false
+}

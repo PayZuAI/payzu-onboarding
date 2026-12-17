@@ -1,0 +1,23 @@
+generatorName: java
+additionalProperties:
+  library: native
+  groupId: br.com.payzu
+  artifactId: payzu-onboarding
+  invokerPackage: br.com.payzu.onboarding.generated
+  apiPackage: br.com.payzu.onboarding.generated.api
+  modelPackage: br.com.payzu.onboarding.generated.model
+  openApiNullable: false
+  enumUnknownDefaultCase: true
+  useOneOfDiscriminatorLookup: true
+  hideGenerationTimestamp: true
+  dateLibrary: java8
+  annotationLibrary: none
+  documentationProvider: none
+  # No route takes an object in the query, so the models' toUrlQueryString would be dead code.
+  supportUrlQuery: false
+  sourceFolder: src/main/java
+globalProperties:
+  apiTests: false
+  modelTests: false
+  apiDocs: false
+  modelDocs: false

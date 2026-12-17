@@ -1,0 +1,13 @@
+generatorName: ruby
+templateDir: templates/ruby
+additionalProperties:
+  library: faraday
+  gemName: payzu_onboarding_generated
+  moduleName: PayZuOnboardingGenerated
+  hideGenerationTimestamp: true
+  useOneOfDiscriminatorLookup: true
+globalProperties:
+  apiTests: false
+  modelTests: false
+  apiDocs: false
+  modelDocs: false

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="payzu_onboarding_loading">Carregando…</string>
+  <string name="payzu_onboarding_failure_title">Não foi possível carregar a abertura de conta.</string>
+  <string name="payzu_onboarding_hint_network">Verifique a conexão e tente de novo.</string>
+  <string name="payzu_onboarding_hint_http">O serviço respondeu com erro %1$d. Tente de novo em instantes.</string>
+  <string name="payzu_onboarding_hint_ssl">A conexão segura falhou. Tente de novo.</string>
+  <string name="payzu_onboarding_hint_renderer_gone">A página parou de responder. Tente de novo.</string>
+  <string name="payzu_onboarding_hint_invalid_embed_url">Este link não é de app: crie a proposta com embed.host = \"app\".</string>
+  <string name="payzu_onboarding_hint_webview_unavailable">Este aparelho está sem WebView. Instale ou atualize o Android System WebView.</string>
+  <string name="payzu_onboarding_retry">Tentar novamente</string>
+</resources>

@@ -1,0 +1,84 @@
+{
+  "name": "@payzu/onboarding-react-native",
+  "version": "0.2.0",
+  "description": "SDK React Native da abertura de conta PayZu: a jornada embutida no seu app (iOS e Android) e os eventos dela.",
+  "author": "PayZu <suporte@payzu.com.br>",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "email": "suporte@payzu.com.br"
+  },
+  "keywords": [
+    "payzu",
+    "abertura de conta",
+    "kyc",
+    "onboarding",
+    "react-native",
+    "expo",
+    "sdk"
+  ],
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./expo": {
+      "types": "./dist/expo.d.ts",
+      "default": "./dist/expo.js"
+    },
+    "./app.plugin.js": "./app.plugin.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "app.plugin.js",
+    "expo.js",
+    "expo.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test && jest"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "expo-web-browser": "*",
+    "react": ">=18",
+    "react-native": ">=0.76",
+    "react-native-webview": ">=13.12"
+  },
+  "peerDependenciesMeta": {
+    "expo": {
+      "optional": true
+    },
+    "expo-web-browser": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@react-native/babel-preset": "0.86.3",
+    "@react-native/jest-preset": "0.86.3",
+    "@testing-library/react-native": "14.1.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.2.12",
+    "expo-web-browser": "57.0.3",
+    "jest": "30.5.2",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-webview": "14.0.1",
+    "test-renderer": "1.2.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "react-native-url-polyfill": "4.0.0"
+  }
+}

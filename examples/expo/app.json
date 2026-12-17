@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Abertura de conta (exemplo)",
+    "slug": "example-onboarding-expo",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "scheme": "exampleonboarding",
+    "ios": { "bundleIdentifier": "br.com.exemplo.onboarding", "supportsTablet": false },
+    "android": { "package": "br.com.exemplo.onboarding" },
+    "plugins": [
+      [
+        "@payzu/onboarding-react-native",
+        { "cameraPermissionText": "Usamos a câmera para fotografar seu documento e sua selfie na abertura de conta." }
+      ]
+    ]
+  }
+}

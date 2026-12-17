@@ -1,0 +1,40 @@
+excluded:
+  - Package.swift
+  - .build
+
+opt_in_rules:
+  - closure_body_length
+  - contains_over_first_not_nil
+  - empty_count
+  - fallthrough
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - no_magic_numbers
+  - shorthand_optional_binding
+  - strict_fileprivate
+
+line_length: 120
+file_length: 300
+type_body_length: 200
+function_body_length: 60
+function_parameter_count: 4
+cyclomatic_complexity: 12
+closure_body_length: 20
+nesting:
+  type_level: 1
+  function_level: 3
+large_tuple: 2
+identifier_name:
+  min_length: 3
+  excluded: [id, x, y]
+
+custom_rules:
+  no_comments:
+    regex: '//|/\*'
+    match_kinds:
+      - comment
+      - comment.mark
+      - comment.url
+    message: 'Sem comentários no corpo. A API pública leva documentação (///).'
+    severity: error

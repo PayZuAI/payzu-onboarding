@@ -1,0 +1,42 @@
+{
+  "name": "payzu-onboarding-sdks",
+  "private": true,
+  "packageManager": "yarn@4.10.3",
+  "workspaces": [
+    "packages/node",
+    "packages/web",
+    "packages/react-native",
+    "examples/backend",
+    "examples/web"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "yarn workspaces foreach -A -pt run build",
+    "typecheck": "yarn workspaces foreach -A -p run typecheck",
+    "test": "yarn workspaces foreach -A run test",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint .",
+    "format": "prettier --write \"packages/*/src/**/*.{ts,tsx}\" \"packages/*/test/**/*.{mjs,tsx}\" \"scripts/*.mjs\" \"examples/**/*.{ts,tsx,mjs,js,json,html,css}\" \"packages/react-native/*.js\" \"*.md\" \"packages/*/README.md\"",
+    "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx}\" \"packages/*/test/**/*.{mjs,tsx}\" \"scripts/*.mjs\" \"examples/**/*.{ts,tsx,mjs,js,json,html,css}\" \"packages/react-native/*.js\" \"*.md\" \"packages/*/README.md\"",
+    "generate:clients": "node scripts/generate-clients.mjs",
+    "postman": "node scripts/postman.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.5.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  },
+  "resolutions": {
+    "@react-native/jest-preset/babel-jest": "^30.5.2",
+    "@react-native/jest-preset/jest-environment-node": "^30.5.2",
+    "@react-native/jest-preset/@jest/create-cache-key-function": "^30.5.1",
+    "glob": "^14.0.9",
+    "minimatch@^10.2.2": "^11.0.13"
+  }
+}

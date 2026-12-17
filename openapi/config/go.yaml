@@ -1,0 +1,14 @@
+generatorName: go
+additionalProperties:
+  packageName: generated
+  isGoSubmodule: false
+  withGoMod: false
+  hideGenerationTimestamp: true
+  generateInterfaces: false
+  enumClassPrefix: true
+  useOneOfDiscriminatorLookup: true
+globalProperties:
+  apiTests: false
+  modelTests: false
+  apiDocs: false
+  modelDocs: false

@@ -1,0 +1,15 @@
+generatorName: python
+templateDir: templates/python
+additionalProperties:
+  packageName: payzu_onboarding.generated
+  projectName: payzu-onboarding
+  library: urllib3
+  hideGenerationTimestamp: true
+  useOneOfDiscriminatorLookup: true
+nameMappings:
+  copy: copy_
+globalProperties:
+  apiTests: false
+  modelTests: false
+  apiDocs: false
+  modelDocs: false

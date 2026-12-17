@@ -1,0 +1,13 @@
+{
+  "name": "@payzu/example-onboarding-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Página hospedeira de exemplo: desenha a jornada de abertura de conta com @payzu/onboarding-web.",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "@payzu/onboarding-web": "workspace:*"
+  }
+}

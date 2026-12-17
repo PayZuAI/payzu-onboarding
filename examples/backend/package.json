@@ -1,0 +1,19 @@
+{
+  "name": "@payzu/example-onboarding-backend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Backend de exemplo: cria propostas por link ou embutidas, acompanha, emite links e recebe callbacks com @payzu/onboarding.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@payzu/onboarding": "workspace:*",
+    "google-auth-library": "11.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.2",
+    "typescript": "5.9.3"
+  }
+}

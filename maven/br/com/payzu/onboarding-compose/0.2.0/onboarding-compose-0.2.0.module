@@ -1,0 +1,159 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "br.com.payzu",
+    "module": "onboarding-compose",
+    "version": "0.2.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "br.com.payzu",
+          "module": "onboarding",
+          "version": {
+            "requires": "0.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "onboarding-compose-0.2.0.aar",
+          "url": "onboarding-compose-0.2.0.aar",
+          "size": 50335,
+          "sha512": "54883cd1b1d74917039ffea1d7a5f802c351ae445545d864a681c8d40554d2765095c1dd3adbacabe6f951b418c8939b7b8a799520ba268612f0416021b20648",
+          "sha256": "4091fc76ac1451d1cabf2e2ab1d09b053092b89a2210025430bb6d62fb2798f8",
+          "sha1": "ce54e8c02609c55237fa46dc61ac13d362d9eba1",
+          "md5": "bfdffadc193eaa26dc72587dbf404529"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.03.00"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.material3",
+          "module": "material3"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.activity",
+          "module": "activity-compose",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "br.com.payzu",
+          "module": "onboarding",
+          "version": {
+            "requires": "0.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "onboarding-compose-0.2.0.aar",
+          "url": "onboarding-compose-0.2.0.aar",
+          "size": 50335,
+          "sha512": "54883cd1b1d74917039ffea1d7a5f802c351ae445545d864a681c8d40554d2765095c1dd3adbacabe6f951b418c8939b7b8a799520ba268612f0416021b20648",
+          "sha256": "4091fc76ac1451d1cabf2e2ab1d09b053092b89a2210025430bb6d62fb2798f8",
+          "sha1": "ce54e8c02609c55237fa46dc61ac13d362d9eba1",
+          "md5": "bfdffadc193eaa26dc72587dbf404529"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "onboarding-compose-0.2.0-sources.jar",
+          "url": "onboarding-compose-0.2.0-sources.jar",
+          "size": 5773,
+          "sha512": "b620c630d994f6ed660975a7d7298b911601de46c763ecdf5dc0cf7381793efe21725e56aa8f69d20d7ea42621a89dd54b17720d2e3d63642024e4b51945e936",
+          "sha256": "6a3c963b4da91ddea64097e40e1eacbf61433907f892ed5e9fa4fe933b80e208",
+          "sha1": "c734cc7d133153ba2d6b74f7b2d34e7b1d96a2f1",
+          "md5": "72b692b15f0b711c69d59c4430f60d60"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "onboarding-compose-0.2.0-javadoc.jar",
+          "url": "onboarding-compose-0.2.0-javadoc.jar",
+          "size": 414972,
+          "sha512": "b5088ad0a715f2e020d6f89bc9d0e9cf8ce216b6c19980a80be65d1d5dfa26e3f656ea3ce3d1a32cf2d4c8e0d7266a2b04e798392c16b77285a3281d78f622d2",
+          "sha256": "1da4a3fa721ea652809707f9f45d1e5f88ccac74e44c11aa98dced783f8d20da",
+          "sha1": "9874154b12235e3958faa7a7b26469984437c948",
+          "md5": "3ed6d867ce90e40e9d5901882168b82e"
+        }
+      ]
+    }
+  ]
+}

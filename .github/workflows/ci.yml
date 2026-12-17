@@ -1,0 +1,348 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: pacotes npm / build, testes e conteúdo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - name: tipos gerados batem com openapi.yaml
+        run: |
+          yarn generate
+          test -z "$(git status --porcelain -- packages/node/src/generated)" || { git status --short -- packages/node/src/generated; exit 1; }
+      - run: yarn build
+      - run: yarn typecheck
+      - run: yarn lint:check
+      - run: yarn format:check
+      - run: node scripts/set-version.mjs --check
+      - run: node scripts/postman.mjs --check
+      - run: yarn test
+      - name: Conferir os artefatos Maven da versão
+        run: sha256sum --check SHA256SUMS
+
+  contract:
+    name: contrato / código gerado bate com o openapi.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27'
+          cache: false
+      - run: node scripts/generate-clients.mjs --check
+
+  python:
+    name: python ${{ matrix.python }} (dependências ${{ matrix.deps }}) / ruff, mypy, testes e pacote
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+        deps: ['atuais']
+        # O piso que o pyproject declara também tem de funcionar.
+        include:
+          - python: '3.10'
+            deps: 'mínimas'
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --upgrade pip
+      - run: >-
+          python -m pip install -e ".[google]" ruff==0.17.1 mypy==2.4.0 pytest==9.1.1
+          types-python-dateutil==2.9.0.20260807 build==1.3.0 twine==7.0.0
+      - if: matrix.deps == 'mínimas'
+        run: python -m pip install pydantic==2.11.0 urllib3==2.1.0 python-dateutil==2.8.2 google-auth==2.30.0
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: python -W error::UserWarning -c "import payzu_onboarding"
+      - run: pytest -q
+      - run: python -m build && twine check dist/*
+
+  go:
+    name: go ${{ matrix.go }} / gofmt, vet e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.23', '1.27']
+    defaults:
+      run:
+        working-directory: packages/go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  java:
+    name: java ${{ matrix.java }} / formatação, testes e pacote
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['17', '25']
+    defaults:
+      run:
+        working-directory: packages/java
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.1.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - if: matrix.java == '17'
+        run: mvn -B -ntp spotless:check
+      - run: mvn -B -ntp verify
+
+  php:
+    name: php ${{ matrix.php }} (dependências ${{ matrix.deps }}) / estilo, phpstan e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.1'
+            deps: 'mínimas'
+            image: php:8.1-cli@sha256:76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087
+          - php: '8.5'
+            deps: 'atuais'
+            image: php:8.5-cli@sha256:01a109229f4465bc9ef042d9198f09a4d9da7775a825dbd8572dcdbd8756c4d3
+    defaults:
+      run:
+        working-directory: packages/php
+    env:
+      COMPOSER_ALLOW_SUPERUSER: '1'
+      COMPOSER_VERSION: '2.10.3'
+      COMPOSER_SHA256: 7a2d379d5b8ffdaa028580ef26494c36d2feef4b178d3dd1473a4dbc5e17c8d6
+    steps:
+      - name: git e unzip para o checkout e o Composer
+        working-directory: /
+        run: apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Composer
+        run: |
+          curl --fail --location --silent --show-error --output /usr/local/bin/composer \
+            "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar"
+          printf '%s  %s\n' "$COMPOSER_SHA256" /usr/local/bin/composer | sha256sum --check
+          chmod +x /usr/local/bin/composer
+      - run: composer update --no-interaction --no-progress ${{ matrix.deps == 'mínimas' && '--prefer-lowest' || '' }}
+      - if: matrix.php == '8.1'
+        run: vendor/bin/php-cs-fixer check --diff
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - run: vendor/bin/phpunit
+
+  ruby:
+    name: ruby ${{ matrix.ruby }} / rubocop, testes e gem
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.1', '3.4']
+    defaults:
+      run:
+        working-directory: packages/ruby
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@14594264cd68ce8a2345dd349bc3d138a4ef85c8 # v1.327.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          working-directory: packages/ruby
+      - if: matrix.ruby == '3.4'
+        run: bundle exec rubocop
+      - run: bundle exec rspec
+      - run: gem build payzu-onboarding.gemspec
+
+  ios:
+    name: ios / swift build, testes, lint e simulador
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      SWIFTLINT_VERSION: 0.65.1
+      SWIFTLINT_SHA256: c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: SwiftLint
+        run: |
+          curl -sSL "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip" --output "$RUNNER_TEMP/swiftlint.zip"
+          printf '%s  %s\n' "$SWIFTLINT_SHA256" "$RUNNER_TEMP/swiftlint.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          printf '%s\n' "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+      - run: swift build
+      - run: swift test
+      - run: swiftlint lint --strict Sources Tests
+      - run: xcrun swift-format lint --strict --recursive Sources Tests
+      - run: |
+          xcodebuild -scheme PayZuOnboarding -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -derivedDataPath "$RUNNER_TEMP/derived" -skipPackagePluginValidation test
+
+  android:
+    name: android / testes, lint, release e publicação local
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    env:
+      ANDROID_TOOLS_VERSION: '15859902'
+      ANDROID_TOOLS_SHA256: 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583
+      KTLINT_VERSION: 1.5.0
+      KTLINT_SHA256: a16be01dcc480aab2f55f444b620142152f66e31564b3b9376506d624c28a2ad
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: SDK Android
+        run: |
+          sdk_root="$RUNNER_TEMP/android-sdk"
+          tools_zip="$RUNNER_TEMP/commandlinetools.zip"
+          curl --fail --location --silent --show-error \
+            "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_TOOLS_VERSION}_latest.zip" --output "$tools_zip"
+          printf '%s  %s\n' "$ANDROID_TOOLS_SHA256" "$tools_zip" | sha256sum --check
+          mkdir -p "$sdk_root/cmdline-tools"
+          unzip -q "$tools_zip" -d "$sdk_root/cmdline-tools"
+          mv "$sdk_root/cmdline-tools/cmdline-tools" "$sdk_root/cmdline-tools/latest"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk_root/cmdline-tools/latest/bin" "$sdk_root/platform-tools" >> "$GITHUB_PATH"
+      - name: plataforma e build-tools
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' > /dev/null
+      - name: ktlint
+        run: |
+          curl -sSL "https://github.com/pinterest/ktlint/releases/download/$KTLINT_VERSION/ktlint" --output "$RUNNER_TEMP/ktlint"
+          printf '%s  %s\n' "$KTLINT_SHA256" "$RUNNER_TEMP/ktlint" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/ktlint"
+          "$RUNNER_TEMP/ktlint" --relative "**/*.kt" "**/*.kts"
+      - name: testes, lint, release e publicação local
+        run: |
+          ./gradlew --no-daemon :onboarding:testDebugUnitTest :onboarding:lintDebug :onboarding-compose:lintDebug \
+            :sample:lintDebug :onboarding:assembleRelease :onboarding-compose:assembleRelease :sample:assembleDebug \
+            :onboarding:publishToMavenLocal :onboarding-compose:publishToMavenLocal
+
+  android-device:
+    name: android / testes no aparelho (emulador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    env:
+      ANDROID_TOOLS_VERSION: '15859902'
+      ANDROID_TOOLS_SHA256: 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      # O emulador do Android 15 cria a partição de dados com no mínimo 6 GB e exige o dobro livre; o runner só tem
+      # isso depois de apagar o SDK Android, o .NET e o GHC que vêm instalados e que este job não usa.
+      - name: espaço em disco para o emulador
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h "$HOME"
+      - name: KVM para o emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: SDK Android com emulador e imagem do Android 15
+        run: |
+          sdk_root="$RUNNER_TEMP/android-sdk"
+          tools_zip="$RUNNER_TEMP/commandlinetools.zip"
+          curl --fail --location --silent --show-error \
+            "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_TOOLS_VERSION}_latest.zip" --output "$tools_zip"
+          printf '%s  %s\n' "$ANDROID_TOOLS_SHA256" "$tools_zip" | sha256sum --check
+          mkdir -p "$sdk_root/cmdline-tools"
+          unzip -q "$tools_zip" -d "$sdk_root/cmdline-tools"
+          mv "$sdk_root/cmdline-tools/cmdline-tools" "$sdk_root/cmdline-tools/latest"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk_root/cmdline-tools/latest/bin" "$sdk_root/platform-tools" "$sdk_root/emulator" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$sdk_root/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          set -o pipefail
+          "$sdk_root/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' \
+            'emulator' 'system-images;android-35;google_apis;x86_64' > /dev/null
+          echo no | "$sdk_root/cmdline-tools/latest/bin/avdmanager" create avd -n ci \
+            -k 'system-images;android-35;google_apis;x86_64' -d pixel_6 --force
+      - name: ponte, erro HTTP, volta ao app e link externo numa WebView real
+        run: |
+          emulator -avd ci -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot \
+            -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          export EMULATOR_PID=$!
+          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d "\r")" = "1" ]; do
+            kill -0 "$EMULATOR_PID" || exit 1
+            sleep 5
+          done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          ./gradlew --no-daemon :onboarding:connectedDebugAndroidTest

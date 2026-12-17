@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { IFRAME_ALLOW, embedTargetOf, mount, parseBridgeMessage, requestMotionPermission } from '../dist/index.js';
+import { AccountOpeningFrame } from '../dist/react.js';
+
+const HOST = 'https://hub.exemplo.com.br';
+const PAGE = 'https://abrirconta.exemplo.com.br';
+const url = `${PAGE}/embed/tok_123?o=${encodeURIComponent(HOST)}&s=abc`;
+
+let dom;
+beforeEach(() => {
+  dom = new JSDOM('<main id="box"></main>', { url: `${HOST}/contas/nova` });
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.MessageEvent = dom.window.MessageEvent;
+});
+afterEach(() => {
+  dom.window.close();
+  delete globalThis.window;
+  delete globalThis.document;
+  delete globalThis.MessageEvent;
+});
+
+const envelope = (event) => ({ source: 'payzu-onboarding', version: 1, proposalId: 'prop_1', ...event });
+const deliver = (iframe, data, origin = PAGE, source = iframe.contentWindow) =>
+  dom.window.dispatchEvent(new dom.window.MessageEvent('message', { data, origin, source }));
+
+describe('mount', () => {
+  it('avisa (fora de produção) quando o contêiner não tem altura, e cala com quiet', () => {
+    const warnings = [];
+    const warn = console.warn;
+    console.warn = (message) => warnings.push(message);
+    globalThis.requestAnimationFrame = (callback) => callback();
+    try {
+      mount({ container: document.getElementById('box'), url }).unmount();
+      assert.equal(warnings.length, 1);
+      assert.match(warnings[0], /altura 0/);
+      mount({ container: document.getElementById('box'), url, quiet: true }).unmount();
+      assert.equal(warnings.length, 1);
+    } finally {
+      console.warn = warn;
+      delete globalThis.requestAnimationFrame;
+    }
+  });
+
+  it('desenha o iframe com as permissões da captura e sem referrer', () => {
+    const frame = mount({ container: document.getElementById('box'), url });
+    assert.equal(frame.iframe.src, url);
+    assert.equal(frame.iframe.getAttribute('allow'), IFRAME_ALLOW);
+    assert.equal(frame.iframe.hasAttribute('allowfullscreen'), true);
+    assert.equal(frame.iframe.getAttribute('referrerpolicy'), 'no-referrer');
+    assert.equal(frame.iframe.title, 'Abertura de conta');
+    assert.equal(document.querySelectorAll('iframe').length, 1);
+    frame.unmount();
+    assert.equal(document.querySelectorAll('iframe').length, 0);
+  });
+
+  it('recusa um embedUrl assinado para outra origem', () => {
+    assert.throws(
+      () =>
+        mount({
+          container: document.getElementById('box'),
+          url: `${PAGE}/embed/tok?o=https%3A%2F%2Foutro.exemplo&s=x`,
+        }),
+      /assinado para https:\/\/outro\.exemplo/,
+    );
+  });
+
+  it('recusa um embedUrl de app numa página', () => {
+    assert.throws(
+      () => mount({ container: document.getElementById('box'), url: `${PAGE}/embed/tok?h=app&s=x` }),
+      /emitido para um app/,
+    );
+  });
+
+  it('recusa o que não é embedUrl', () => {
+    assert.throws(() => embedTargetOf(`${PAGE}/tok_123`), /não é um embedUrl/);
+  });
+
+  it('recusa link sem token, com destino ambíguo ou fora de HTTPS antes de montar o iframe', () => {
+    const container = document.getElementById('box');
+    for (const invalid of [
+      url.replace('tok_123', ''),
+      url.replace('tok_123', 'tok_123/outra'),
+      url.replace('https:', 'http:'),
+      `${url}&h=app`,
+      `${url}&ret=app%3A%2F%2Fvolta`,
+      `${url}&s=outra`,
+    ]) {
+      assert.throws(() => mount({ container, url: invalid }));
+      assert.equal(container.childElementCount, 0);
+    }
+    const local = url.replace(PAGE, 'http://localhost:3000');
+    assert.equal(embedTargetOf(local).pageOrigin, 'http://localhost:3000');
+  });
+
+  it('entrega só as mensagens da jornada, vindas do próprio iframe', () => {
+    const events = [];
+    const frame = mount({ container: document.getElementById('box'), url, onEvent: (event) => events.push(event) });
+    deliver(frame.iframe, envelope({ type: 'ready' }));
+    deliver(
+      frame.iframe,
+      envelope({ type: 'step', step: 'dados', stepType: 'PERSONAL_DATA', position: 2, total: 5, viewport: 'content' }),
+    );
+    deliver(frame.iframe, envelope({ type: 'ready' }), 'https://outra.origem');
+    deliver(frame.iframe, envelope({ type: 'ready' }), PAGE, dom.window);
+    deliver(frame.iframe, { source: 'outro-widget', type: 'ready' });
+    deliver(frame.iframe, 'texto solto');
+    frame.unmount();
+    deliver(frame.iframe, envelope({ type: 'submitted' }));
+    assert.deepEqual(
+      events.map((event) => event.type),
+      ['ready', 'step'],
+    );
+    assert.equal(events[0].proposalId, 'prop_1');
+    assert.equal(events[1].total, 5);
+  });
+});
+
+describe('AccountOpeningFrame', () => {
+  it('mantém o título ao trocar a URL e restaura o padrão sem recarregar a jornada', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.getElementById('box');
+    const root = createRoot(container);
+    const draw = (url, title) => act(() => root.render(createElement(AccountOpeningFrame, { url, title })));
+    try {
+      await draw(url, 'Meu cadastro');
+      const first = container.querySelector('iframe');
+      const next = url.replace('tok_123', 'tok_456');
+      await draw(next, 'Meu cadastro');
+      const current = container.querySelector('iframe');
+      assert.equal(first.isConnected, false);
+      assert.equal(current.src, next);
+      assert.equal(current.title, 'Meu cadastro');
+      await draw(next);
+      assert.equal(container.querySelector('iframe'), current);
+      assert.equal(current.title, 'Abertura de conta');
+    } finally {
+      await act(() => root.unmount());
+      delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+    }
+  });
+});
+
+describe('parseBridgeMessage', () => {
+  it('preserva os motivos de encerramento da verificação facial sem proposta', () => {
+    for (const reason of ['canceled', 'completed']) {
+      const closed = { type: 'closed', proposalId: null, reason };
+      assert.deepEqual(parseBridgeMessage(envelope(closed)), closed);
+    }
+  });
+
+  it('tira o envelope e ignora versão ou tipo desconhecido', () => {
+    assert.deepEqual(parseBridgeMessage(envelope({ type: 'closed', reason: 'expired', nonce: 'n' })), {
+      type: 'closed',
+      reason: 'expired',
+      proposalId: 'prop_1',
+    });
+    assert.equal(parseBridgeMessage({ ...envelope({ type: 'ready' }), version: 2 }), null);
+    assert.equal(parseBridgeMessage(envelope({ type: 'height' })), null);
+    assert.equal(parseBridgeMessage(null), null);
+  });
+});
+
+describe('requestMotionPermission', () => {
+  it('responde unavailable fora do iOS e o resultado do pedido quando existe', async () => {
+    assert.equal(await requestMotionPermission(), 'unavailable');
+    globalThis.DeviceMotionEvent = { requestPermission: async () => 'granted' };
+    assert.equal(await requestMotionPermission(), 'granted');
+    globalThis.DeviceMotionEvent = {
+      requestPermission: async () => {
+        throw new Error('gesto ausente');
+      },
+    };
+    assert.equal(await requestMotionPermission(), 'denied');
+    delete globalThis.DeviceMotionEvent;
+  });
+});

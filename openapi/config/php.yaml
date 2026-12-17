@@ -1,0 +1,14 @@
+generatorName: php
+templateDir: templates/php
+additionalProperties:
+  invokerPackage: PayZu\Onboarding\Generated
+  composerPackageName: payzu/onboarding-generated
+  srcBasePath: lib
+  variableNamingConvention: camelCase
+  hideGenerationTimestamp: true
+  useOneOfDiscriminatorLookup: true
+globalProperties:
+  apiTests: false
+  modelTests: false
+  apiDocs: false
+  modelDocs: false

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:networkSecurityConfig="@xml/payzu_onboarding_test_network">
+    <activity android:name="br.com.payzu.onboarding.device.TestHostActivity" android:exported="false" />
+  </application>
+</manifest>
