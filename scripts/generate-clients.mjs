@@ -68,6 +68,93 @@ const tidyWith = (extension, rules) => (dir) => {
   }
 };
 
+// The pinned generator dumps HTTP bodies and headers in debug mode. Keep the host logger, but emit only the
+// operation declared by the generator, HTTP status (when received) and elapsed time. Fail on template drift.
+const rewrite = (path, ...edits) => {
+  const source = readFileSync(path, 'utf8');
+  const result = edits.reduce((text, [pattern, replacement]) => {
+    const updated = text.replace(pattern, replacement);
+    if (updated === text) fail(`unexpected_debug_template ${path}`);
+    return updated;
+  }, source);
+  writeFileSync(path, result);
+};
+
+const tidyGo = (dir) => {
+  for (const file of readdirSync(dir).filter((name) => name.startsWith('api_'))) {
+    rewrite(
+      join(dir, file),
+      [
+        /localBasePath, err := a\.client\.cfg\.ServerURLWithContext\(r\.ctx, ("[\w.]+")\)/g,
+        'const operation = $1\n\tlocalBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)',
+      ],
+      [/a\.client\.callAPI\(req\)/g, 'a.client.callAPI(req, operation)'],
+    );
+  }
+  rewrite(
+    join(dir, 'client.go'),
+    ['\t"net/http/httputil"\n', ''],
+    [
+      /func \(c \*APIClient\) callAPI\(request \*http.Request\)[\s\S]*?\n\}/,
+      `func (c *APIClient) callAPI(request *http.Request, operation string) (*http.Response, error) {
+	if !c.cfg.Debug {
+		return c.cfg.HTTPClient.Do(request)
+	}
+	start := time.Now()
+	resp, err := c.cfg.HTTPClient.Do(request)
+	status := "unknown"
+	if resp != nil {
+		status = strconv.Itoa(resp.StatusCode)
+	}
+	log.Printf("operation=%s status=%s durationMs=%d", operation, status, time.Since(start).Milliseconds())
+	return resp, err
+}`,
+    ],
+  );
+};
+
+const tidyRuby = (dir) => {
+  const root = join(dir, 'payzu_onboarding_generated');
+  const api = join(root, 'api');
+  // call_api is public. Even a direct caller cannot use :operation to pass arbitrary text to the logger.
+  const operations = [];
+  for (const file of readdirSync(api).sort()) {
+    const path = join(api, file);
+    for (const [, name] of readFileSync(path, 'utf8').matchAll(/:operation => :"([\w.]+)"/g)) operations.push(name);
+    rewrite(path, [/ {6}if @api_client\.config\.debugging\n {8}@api_client\.config\.logger\.debug .*\n {6}end\n/g, '']);
+  }
+  rewrite(
+    join(root, 'api_client.rb'),
+    [/ {8}if config\.debugging\n {10}config\.logger\.debug .*\n {8}end\n\n?/g, ''],
+    [
+      '    # Call an API with given options.',
+      `    DEBUG_OPERATIONS = %i[
+      ${operations.join('\n      ')}
+    ].freeze
+
+    # Call an API with given options.`,
+    ],
+    [
+      '      stream = nil\n      begin',
+      `      stream = nil
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) if config.debugging
+      begin`,
+    ],
+    [
+      "        fail ApiError.new('Connection failed')",
+      `        fail ApiError.new('Connection failed')
+      ensure
+        if started
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
+          operation = DEBUG_OPERATIONS.find { |name| name == opts[:operation] } || :unknown
+          status = response&.status
+          status = 'unknown' unless status.is_a?(Integer) && status.between?(100, 599)
+          config.logger.debug "operation=#{operation} status=#{status} durationMs=#{elapsed}"
+        end`,
+    ],
+  );
+};
+
 // Per language: its config, the folder the generator writes the package to (inside its output) and where that
 // folder lives in this workspace. Only `to` is ever replaced.
 const LANGUAGES = {
@@ -87,6 +174,7 @@ const LANGUAGES = {
     properties: [`packageVersion=${VERSION}`, `httpUserAgent=payzu-onboarding-go/${VERSION}`],
     include: (path, directory) => !directory && !path.includes('/') && path.endsWith('.go'),
     format: ['gofmt', '-w', '.'],
+    tidy: tidyGo,
   },
   java: {
     config: 'java.yaml',
@@ -103,6 +191,7 @@ const LANGUAGES = {
   },
   ruby: {
     config: 'ruby.yaml',
+    tidy: tidyRuby,
     from: 'lib',
     to: join(root, 'packages', 'ruby', 'generated'),
     properties: [`gemVersion=${VERSION}`, `httpUserAgent=payzu-onboarding-ruby/${VERSION}`],

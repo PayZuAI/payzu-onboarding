@@ -33,9 +33,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(EmbedSettings, Integer, Hash)>] EmbedSettings data, response status code and response headers
     def get_embed_settings_with_http_info(opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: TenantSettingsApi.get_embed_settings ...'
-      end
       # resource path
       local_var_path = '/v1/settings/embed'
 
@@ -70,9 +67,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: TenantSettingsApi#get_embed_settings\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -92,9 +86,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(EmbedSettings, Integer, Hash)>] EmbedSettings data, response status code and response headers
     def update_embed_settings_with_http_info(update_embed_settings_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: TenantSettingsApi.update_embed_settings ...'
-      end
       # verify the required parameter 'update_embed_settings_request' is set
       if @api_client.config.client_side_validation && update_embed_settings_request.nil?
         fail ArgumentError, "Missing the required parameter 'update_embed_settings_request' when calling TenantSettingsApi.update_embed_settings"
@@ -138,9 +129,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:PUT, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: TenantSettingsApi#update_embed_settings\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
   end

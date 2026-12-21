@@ -1,7 +1,13 @@
 // What a backend does with the account opening API, one command per step. Node 24 runs the file as it is
 // (`node src/cli.ts`); nothing here is built. Configuration comes from the environment (see `.env.example`).
 import { createServer } from 'node:http';
-import { AccountOpening, AccountOpeningError, verifyCallback, type AuthOptions } from '@payzu/onboarding';
+import {
+  AccountOpening,
+  AccountOpeningError,
+  isKnownCallback,
+  verifyCallback,
+  type AuthOptions,
+} from '@payzu/onboarding';
 
 const DEFAULT_BASE_URL = 'https://api.sandbox.abrirconta.payzu.com.br';
 const DEFAULT_ORIGIN = 'http://localhost:4300';
@@ -104,7 +110,7 @@ const callbacks = (): void => {
   const secret = setting('PAYZU_CALLBACK_SECRET');
   if (!secret) throw new Error('PAYZU_CALLBACK_SECRET ausente');
   const port = Number(setting('CALLBACK_PORT', String(DEFAULT_CALLBACK_PORT)));
-  createServer((request, response) => {
+  const server = createServer((request, response) => {
     const chunks: Buffer[] = [];
     const read = { bytes: 0, rejected: false };
     request.on('data', (chunk: Buffer) => {
@@ -122,18 +128,27 @@ const callbacks = (): void => {
       if (read.rejected) return;
       try {
         const envelope = verifyCallback({ headers: request.headers, body: Buffer.concat(chunks), secret });
-        show(`callback ${envelope.event}`, { id: envelope.id, proposal: envelope.proposal.id, data: envelope.data });
+        console.log(
+          JSON.stringify({
+            event: isKnownCallback(envelope) ? envelope.event : 'unknown',
+            id: /^[a-zA-Z0-9_-]{1,128}$/.test(envelope.id) ? envelope.id : null,
+            attempt: Number.isSafeInteger(envelope.attempt) && envelope.attempt > 0 ? envelope.attempt : null,
+          }),
+        );
         response.writeHead(204).end();
       } catch (error) {
         console.error('callback recusado:', error instanceof Error ? error.message : error);
         response.writeHead(400).end();
       }
     });
-  }).listen(port, () =>
+  });
+  server.listen(port, () => {
+    const address = server.address();
+    const listeningPort = address && typeof address === 'object' ? address.port : port;
     console.log(
-      `callbacks em http://localhost:${port}/ (exponha com https: URL de callback do tenant ou callbackUrl da proposta)`,
-    ),
-  );
+      `callbacks em http://localhost:${listeningPort}/ (exponha com https: URL de callback do tenant ou callbackUrl da proposta)`,
+    );
+  });
 };
 
 const USAGE = `uso:

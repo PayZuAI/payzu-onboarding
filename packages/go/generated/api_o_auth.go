@@ -63,7 +63,8 @@ func (a *OAuthAPIService) ExchangeTokenExecute(r ApiExchangeTokenRequest) (*Oaut
 		localVarReturnValue *OauthToken
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OAuthAPIService.ExchangeToken")
+	const operation = "OAuthAPIService.ExchangeToken"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -101,7 +102,7 @@ func (a *OAuthAPIService) ExchangeTokenExecute(r ApiExchangeTokenRequest) (*Oaut
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -178,7 +179,8 @@ func (a *OAuthAPIService) GetJwksExecute(r ApiGetJwksRequest) (*Jwks, *http.Resp
 		localVarReturnValue *Jwks
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OAuthAPIService.GetJwks")
+	const operation = "OAuthAPIService.GetJwks"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -211,7 +213,7 @@ func (a *OAuthAPIService) GetJwksExecute(r ApiGetJwksRequest) (*Jwks, *http.Resp
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}

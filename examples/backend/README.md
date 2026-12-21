@@ -16,7 +16,7 @@ yarn workspace @payzu/example-onboarding-backend start <comando>
 | `criar [cnpj] [--embed \| --app]` | Cria uma proposta de empresa e imprime `id`, `delivery` e o link. Sem opção, por link (`journeyUrl`); com `--embed`, garante `ALLOWED_ORIGIN` em `allowedOrigins` (`settings.updateEmbed`) e embute na página (`embed.origin`); com `--app`, embute no app (`embed.host = 'app'`). Os dois imprimem o `embedUrl`. Sem CNPJ usa o de teste do sandbox. |
 | `status <id>` | Imprime a proposta. |
 | `link <id> [--embed \| --app]` | Emite outro link (o anterior deixa de abrir). Numa proposta embutida, a opção troca o destino (do site para o app, por exemplo). |
-| `callbacks` | Sobe um servidor em `CALLBACK_PORT` que verifica a assinatura e imprime cada entrega. |
+| `callbacks` | Sobe um servidor em `CALLBACK_PORT` que verifica a assinatura e imprime apenas o evento, o ID da entrega e a tentativa. |
 
 O cadastro da origem lê a seção e a grava inteira de volta (`settings.updateEmbed` substitui a seção): dois `criar --embed` ao mesmo tempo podem perder uma das origens. No seu backend, cadastre as origens uma vez, na configuração, e não a cada proposta.
 

@@ -57,7 +57,8 @@ func (a *TenantSettingsAPIService) GetEmbedSettingsExecute(r ApiGetEmbedSettings
 		localVarReturnValue *EmbedSettings
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TenantSettingsAPIService.GetEmbedSettings")
+	const operation = "TenantSettingsAPIService.GetEmbedSettings"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -90,7 +91,7 @@ func (a *TenantSettingsAPIService) GetEmbedSettingsExecute(r ApiGetEmbedSettings
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -195,7 +196,8 @@ func (a *TenantSettingsAPIService) UpdateEmbedSettingsExecute(r ApiUpdateEmbedSe
 		localVarReturnValue *EmbedSettings
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TenantSettingsAPIService.UpdateEmbedSettings")
+	const operation = "TenantSettingsAPIService.UpdateEmbedSettings"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -233,7 +235,7 @@ func (a *TenantSettingsAPIService) UpdateEmbedSettingsExecute(r ApiUpdateEmbedSe
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
