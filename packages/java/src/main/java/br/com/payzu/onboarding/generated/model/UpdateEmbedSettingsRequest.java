@@ -31,16 +31,11 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
  * UpdateEmbedSettingsRequest
  */
 @JsonPropertyOrder({
-  UpdateEmbedSettingsRequest.JSON_PROPERTY_BASE_URL,
   UpdateEmbedSettingsRequest.JSON_PROPERTY_ALLOWED_ORIGINS,
   UpdateEmbedSettingsRequest.JSON_PROPERTY_RETURN_URLS
 })
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.22.0")
 public class UpdateEmbedSettingsRequest {
-  public static final String JSON_PROPERTY_BASE_URL = "baseUrl";
-  @javax.annotation.Nullable
-  private String baseUrl;
-
   public static final String JSON_PROPERTY_ALLOWED_ORIGINS = "allowedOrigins";
   @javax.annotation.Nullable
   private List<String> allowedOrigins = new ArrayList<>();
@@ -51,30 +46,6 @@ public class UpdateEmbedSettingsRequest {
 
   public UpdateEmbedSettingsRequest() { 
   }
-
-  public UpdateEmbedSettingsRequest baseUrl(@javax.annotation.Nullable String baseUrl) {
-    this.baseUrl = baseUrl;
-    return this;
-  }
-
-  /**
-   * Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.
-   * @return baseUrl
-   */
-  @javax.annotation.Nullable
-  @JsonProperty(value = JSON_PROPERTY_BASE_URL, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-  public String getBaseUrl() {
-    return baseUrl;
-  }
-
-
-  @JsonProperty(value = JSON_PROPERTY_BASE_URL, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-  public void setBaseUrl(@javax.annotation.Nullable String baseUrl) {
-    this.baseUrl = baseUrl;
-  }
-
 
   public UpdateEmbedSettingsRequest allowedOrigins(@javax.annotation.Nullable List<String> allowedOrigins) {
     this.allowedOrigins = allowedOrigins;
@@ -152,21 +123,19 @@ public class UpdateEmbedSettingsRequest {
       return false;
     }
     UpdateEmbedSettingsRequest updateEmbedSettingsRequest = (UpdateEmbedSettingsRequest) o;
-    return Objects.equals(this.baseUrl, updateEmbedSettingsRequest.baseUrl) &&
-        Objects.equals(this.allowedOrigins, updateEmbedSettingsRequest.allowedOrigins) &&
+    return Objects.equals(this.allowedOrigins, updateEmbedSettingsRequest.allowedOrigins) &&
         Objects.equals(this.returnUrls, updateEmbedSettingsRequest.returnUrls);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(baseUrl, allowedOrigins, returnUrls);
+    return Objects.hash(allowedOrigins, returnUrls);
   }
 
   @Override
   public String toString() {
     StringBuilder sb = new StringBuilder();
     sb.append("class UpdateEmbedSettingsRequest {\n");
-    sb.append("    baseUrl: ").append(toIndentedString(baseUrl)).append("\n");
     sb.append("    allowedOrigins: ").append(toIndentedString(allowedOrigins)).append("\n");
     sb.append("    returnUrls: ").append(toIndentedString(returnUrls)).append("\n");
     sb.append("}");

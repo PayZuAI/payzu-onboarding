@@ -14,10 +14,11 @@ module PayZu
       private
 
       # A operação gerada confere os argumentos e devolve o JSON cru (`debug_return_type: 'Object'`); o modelo é
-      # montado aqui, para que argumento e resposta fora do contrato não se confundam.
-      def call(type)
+      # montado aqui, para que argumento e resposta fora do contrato não se confundam. Sem `type`, a resposta não tem
+      # corpo (204) e o retorno é nil.
+      def call(type = nil)
         data, status, = yield(debug_return_type: 'Object')
-        build(type, data, status)
+        type && build(type, data, status)
       rescue PayZuOnboardingGenerated::ApiError => e
         raise Error.new('A chamada não chegou à API.', kind: :network) if e.code.nil? || e.code.zero?
 

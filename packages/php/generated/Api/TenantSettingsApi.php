@@ -75,7 +75,16 @@ class TenantSettingsApi
 
     /** @var string[] $contentTypes **/
     public const contentTypes = [
+        'deleteDomainSettings' => [
+            'application/json',
+        ],
+        'getDomainSettings' => [
+            'application/json',
+        ],
         'getEmbedSettings' => [
+            'application/json',
+        ],
+        'updateDomainSettings' => [
             'application/json',
         ],
         'updateEmbedSettings' => [
@@ -127,6 +136,504 @@ class TenantSettingsApi
     public function getConfig()
     {
         return $this->config;
+    }
+
+    /**
+     * Operation deleteDomainSettings
+     *
+     * Remover o domínio próprio
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \PayZu\Onboarding\Generated\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return void
+     */
+    public function deleteDomainSettings(string $contentType = self::contentTypes['deleteDomainSettings'][0])
+    {
+        $this->deleteDomainSettingsWithHttpInfo($contentType);
+    }
+
+    /**
+     * Operation deleteDomainSettingsWithHttpInfo
+     *
+     * Remover o domínio próprio
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \PayZu\Onboarding\Generated\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of null, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function deleteDomainSettingsWithHttpInfo(string $contentType = self::contentTypes['deleteDomainSettings'][0])
+    {
+        $request = $this->deleteDomainSettingsRequest($contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            return [null, $statusCode, $response->getHeaders()];
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation deleteDomainSettingsAsync
+     *
+     * Remover o domínio próprio
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function deleteDomainSettingsAsync(string $contentType = self::contentTypes['deleteDomainSettings'][0])
+    {
+        return $this->deleteDomainSettingsAsyncWithHttpInfo($contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation deleteDomainSettingsAsyncWithHttpInfo
+     *
+     * Remover o domínio próprio
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function deleteDomainSettingsAsyncWithHttpInfo(string $contentType = self::contentTypes['deleteDomainSettings'][0])
+    {
+        $returnType = '';
+        $request = $this->deleteDomainSettingsRequest($contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    return [null, $response->getStatusCode(), $response->getHeaders()];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'deleteDomainSettings'
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function deleteDomainSettingsRequest(string $contentType = self::contentTypes['deleteDomainSettings'][0])
+    {
+
+
+        $resourcePath = '/v1/settings/domain';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/problem+json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'DELETE',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation getDomainSettings
+     *
+     * Domínio próprio dos links
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \PayZu\Onboarding\Generated\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \PayZu\Onboarding\Generated\Model\DomainSettings|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem
+     */
+    public function getDomainSettings(string $contentType = self::contentTypes['getDomainSettings'][0])
+    {
+        list($response) = $this->getDomainSettingsWithHttpInfo($contentType);
+        return $response;
+    }
+
+    /**
+     * Operation getDomainSettingsWithHttpInfo
+     *
+     * Domínio próprio dos links
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \PayZu\Onboarding\Generated\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \PayZu\Onboarding\Generated\Model\DomainSettings|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function getDomainSettingsWithHttpInfo(string $contentType = self::contentTypes['getDomainSettings'][0])
+    {
+        $request = $this->getDomainSettingsRequest($contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\DomainSettings',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\PayZu\Onboarding\Generated\Model\DomainSettings',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\DomainSettings',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation getDomainSettingsAsync
+     *
+     * Domínio próprio dos links
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function getDomainSettingsAsync(string $contentType = self::contentTypes['getDomainSettings'][0])
+    {
+        return $this->getDomainSettingsAsyncWithHttpInfo($contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation getDomainSettingsAsyncWithHttpInfo
+     *
+     * Domínio próprio dos links
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function getDomainSettingsAsyncWithHttpInfo(string $contentType = self::contentTypes['getDomainSettings'][0])
+    {
+        $returnType = '\PayZu\Onboarding\Generated\Model\DomainSettings';
+        $request = $this->getDomainSettingsRequest($contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'getDomainSettings'
+     *
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function getDomainSettingsRequest(string $contentType = self::contentTypes['getDomainSettings'][0])
+    {
+
+
+        $resourcePath = '/v1/settings/domain';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', 'application/problem+json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
     }
 
     /**
@@ -417,6 +924,333 @@ class TenantSettingsApi
         $query = ObjectSerializer::buildQuery($queryParams);
         return new Request(
             'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation updateDomainSettings
+     *
+     * Pedir um domínio próprio
+     *
+     * @param  \PayZu\Onboarding\Generated\Model\UpdateTenantDomainRequest $updateTenantDomainRequest updateTenantDomainRequest (required)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \PayZu\Onboarding\Generated\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \PayZu\Onboarding\Generated\Model\DomainSettings|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem
+     */
+    public function updateDomainSettings($updateTenantDomainRequest, string $contentType = self::contentTypes['updateDomainSettings'][0])
+    {
+        list($response) = $this->updateDomainSettingsWithHttpInfo($updateTenantDomainRequest, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation updateDomainSettingsWithHttpInfo
+     *
+     * Pedir um domínio próprio
+     *
+     * @param  \PayZu\Onboarding\Generated\Model\UpdateTenantDomainRequest $updateTenantDomainRequest (required)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \PayZu\Onboarding\Generated\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \PayZu\Onboarding\Generated\Model\DomainSettings|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem|\PayZu\Onboarding\Generated\Model\Problem, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function updateDomainSettingsWithHttpInfo($updateTenantDomainRequest, string $contentType = self::contentTypes['updateDomainSettings'][0])
+    {
+        $request = $this->updateDomainSettingsRequest($updateTenantDomainRequest, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\DomainSettings',
+                        $request,
+                        $response,
+                    );
+                case 400:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $request,
+                        $response,
+                    );
+                case 503:
+                    return $this->handleResponseWithDataType(
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\PayZu\Onboarding\Generated\Model\DomainSettings',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\DomainSettings',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 400:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 503:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\PayZu\Onboarding\Generated\Model\Problem',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation updateDomainSettingsAsync
+     *
+     * Pedir um domínio próprio
+     *
+     * @param  \PayZu\Onboarding\Generated\Model\UpdateTenantDomainRequest $updateTenantDomainRequest (required)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function updateDomainSettingsAsync($updateTenantDomainRequest, string $contentType = self::contentTypes['updateDomainSettings'][0])
+    {
+        return $this->updateDomainSettingsAsyncWithHttpInfo($updateTenantDomainRequest, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation updateDomainSettingsAsyncWithHttpInfo
+     *
+     * Pedir um domínio próprio
+     *
+     * @param  \PayZu\Onboarding\Generated\Model\UpdateTenantDomainRequest $updateTenantDomainRequest (required)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function updateDomainSettingsAsyncWithHttpInfo($updateTenantDomainRequest, string $contentType = self::contentTypes['updateDomainSettings'][0])
+    {
+        $returnType = '\PayZu\Onboarding\Generated\Model\DomainSettings';
+        $request = $this->updateDomainSettingsRequest($updateTenantDomainRequest, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'updateDomainSettings'
+     *
+     * @param  \PayZu\Onboarding\Generated\Model\UpdateTenantDomainRequest $updateTenantDomainRequest (required)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateDomainSettings'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function updateDomainSettingsRequest($updateTenantDomainRequest, string $contentType = self::contentTypes['updateDomainSettings'][0])
+    {
+
+        // verify the required parameter 'updateTenantDomainRequest' is set
+        if ($updateTenantDomainRequest === null || (is_array($updateTenantDomainRequest) && count($updateTenantDomainRequest) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $updateTenantDomainRequest when calling updateDomainSettings'
+            );
+        }
+
+
+        $resourcePath = '/v1/settings/domain';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', 'application/problem+json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (isset($updateTenantDomainRequest)) {
+            if (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the body
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($updateTenantDomainRequest));
+            } else {
+                $httpBody = $updateTenantDomainRequest;
+            }
+        } elseif (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'PUT',
             $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
             $headers,
             $httpBody

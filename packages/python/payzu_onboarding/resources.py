@@ -5,18 +5,25 @@ from __future__ import annotations
 import json
 import types
 from collections.abc import Callable
+from datetime import datetime
 from typing import Annotated, Any, TypeVar, Union, get_args, get_origin
 
 import urllib3
 from pydantic import BaseModel, ValidationError
 
 from .errors import AccountOpeningError
+from .generated.api.face_authentications_api import FaceAuthenticationsApi
 from .generated.api.proposals_api import ProposalsApi
 from .generated.api.tenant_settings_api import TenantSettingsApi
 from .generated.api_client import ApiClient
 from .generated.exceptions import ApiException
+from .generated.models.create_face_authentication_request import CreateFaceAuthenticationRequest
 from .generated.models.create_proposal_request import CreateProposalRequest
+from .generated.models.domain_settings import DomainSettings
 from .generated.models.embed_settings import EmbedSettings
+from .generated.models.face_authentication import FaceAuthentication
+from .generated.models.face_authentication_created import FaceAuthenticationCreated
+from .generated.models.face_authentication_page import FaceAuthenticationPage
 from .generated.models.issue_link_request import IssueLinkRequest
 from .generated.models.lookup_proposal_request import LookupProposalRequest
 from .generated.models.proposal_action_request import ProposalActionRequest
@@ -28,6 +35,7 @@ from .generated.models.proposal_link_issued import ProposalLinkIssued
 from .generated.models.proposal_page import ProposalPage
 from .generated.models.proposal_summary import ProposalSummary
 from .generated.models.update_embed_settings_request import UpdateEmbedSettingsRequest
+from .generated.models.update_tenant_domain_request import UpdateTenantDomainRequest
 
 Result = TypeVar("Result")
 Model = TypeVar("Model")
@@ -172,9 +180,52 @@ class ProposalsResource(_Resource):
         )
 
 
+class FaceAuthenticationsResource(_Resource):
+    """Autenticação facial avulsa: um CPF conferido pela face, sem proposta. Os nomes seguem o snake_case das rotas."""
+
+    def __init__(self, api: ApiClient, timeout: float) -> None:
+        super().__init__(api, timeout)
+        self._faces = FaceAuthenticationsApi(api)
+
+    def create(self, request: CreateFaceAuthenticationRequest | dict[str, Any]) -> FaceAuthenticationCreated:
+        """Idempotente por `external_id`: com a tentativa aberta, o mesmo corpo a devolve com `capture_url` nova (a
+        anterior deixa de abrir); outro corpo, ou tentativa encerrada, é recusado. Abra a `capture_url` na sua página
+        ou no seu app."""
+        return self._call(
+            self._faces.create_face_authentication,
+            create_face_authentication_request=_model(CreateFaceAuthenticationRequest, request),
+        )
+
+    def list(
+        self,
+        *,
+        status: str | None = None,
+        tax_id: str | None = None,
+        company_tax_id: str | None = None,
+        created_from: datetime | None = None,
+        created_to: datetime | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> FaceAuthenticationPage:
+        """Todas as tentativas, mais novas primeiro. `created_from` e `created_to` precisam de fuso."""
+        return self._call(
+            self._faces.list_face_authentications,
+            status=status,
+            tax_id=tax_id,
+            company_tax_id=company_tax_id,
+            created_from=created_from,
+            created_to=created_to,
+            limit=limit,
+            cursor=cursor,
+        )
+
+    def get(self, authentication_id: str) -> FaceAuthentication:
+        return self._call(self._faces.get_face_authentication, authentication_id=authentication_id)
+
+
 class SettingsResource(_Resource):
-    """A configuração do tenant: as páginas e os apps em que a jornada pode ser embutida. Gravar troca a seção
-    inteira."""
+    """A configuração do tenant: as páginas e os apps em que a jornada pode ser embutida (gravar troca a seção
+    inteira) e o domínio próprio em que os links abrem."""
 
     def __init__(self, api: ApiClient, timeout: float) -> None:
         super().__init__(api, timeout)
@@ -188,3 +239,19 @@ class SettingsResource(_Resource):
             self._settings.update_embed_settings,
             update_embed_settings_request=_model(UpdateEmbedSettingsRequest, request),
         )
+
+    def domain(self) -> DomainSettings:
+        """O domínio em uso (`active`) e o que está em ativação (`pending`), com o registro de DNS a criar."""
+        return self._call(self._settings.get_domain_settings)
+
+    def update_domain(self, request: UpdateTenantDomainRequest | dict[str, Any]) -> DomainSettings:
+        """Pede um domínio. Com o CNAME criado, os links passam a sair nele sozinhos; repetir o pedido confere o
+        registro na hora."""
+        return self._call(
+            self._settings.update_domain_settings,
+            update_tenant_domain_request=_model(UpdateTenantDomainRequest, request),
+        )
+
+    def delete_domain(self) -> None:
+        """Os próximos links voltam ao endereço padrão. Mantenha o CNAME enquanto houver link enviado no domínio."""
+        self._call(self._settings.delete_domain_settings)

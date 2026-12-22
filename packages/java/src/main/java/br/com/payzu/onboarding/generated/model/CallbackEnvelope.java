@@ -17,12 +17,14 @@ import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
 import br.com.payzu.onboarding.generated.model.CallbackAccountOpeningDelivered;
-import br.com.payzu.onboarding.generated.model.CallbackAccountOpeningDeliveredData;
+import br.com.payzu.onboarding.generated.model.CallbackFaceAuthenticationUpdated;
+import br.com.payzu.onboarding.generated.model.CallbackFaceAuthenticationUpdatedData;
 import br.com.payzu.onboarding.generated.model.CallbackProposalClosed;
 import br.com.payzu.onboarding.generated.model.CallbackProposalDecided;
 import br.com.payzu.onboarding.generated.model.CallbackProposalKycRevoked;
 import br.com.payzu.onboarding.generated.model.CallbackProposalSubmitted;
 import br.com.payzu.onboarding.generated.model.CallbackProposalWaitingData;
+import br.com.payzu.onboarding.generated.model.FaceAuthentication;
 import br.com.payzu.onboarding.generated.model.ProposalSummary;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -103,6 +105,10 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(CallbackAccountOpeningDelivered.class);
                     newCallbackEnvelope.setActualInstance(deserialized);
                     return newCallbackEnvelope;
+                case "face_authentication.updated":
+                    deserialized = tree.traverse(jp.getCodec()).readValueAs(CallbackFaceAuthenticationUpdated.class);
+                    newCallbackEnvelope.setActualInstance(deserialized);
+                    return newCallbackEnvelope;
                 case "proposal.closed":
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(CallbackProposalClosed.class);
                     newCallbackEnvelope.setActualInstance(deserialized);
@@ -124,7 +130,7 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
                     newCallbackEnvelope.setActualInstance(deserialized);
                     return newCallbackEnvelope;
                 default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for CallbackEnvelope. Possible values: account_opening.delivered proposal.closed proposal.decided proposal.kyc_revoked proposal.submitted proposal.waiting_data", discriminatorValue));
+                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for CallbackEnvelope. Possible values: account_opening.delivered face_authentication.updated proposal.closed proposal.decided proposal.kyc_revoked proposal.submitted proposal.waiting_data", discriminatorValue));
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -154,6 +160,32 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
             } catch (Exception e) {
                 // deserialization failed, continue
                 log.log(Level.FINER, "Input data does not match schema 'CallbackAccountOpeningDelivered'", e);
+            }
+
+            // deserialize CallbackFaceAuthenticationUpdated
+            try {
+                boolean attemptParsing = true;
+                // ensure that we respect type coercion as set on the client ObjectMapper
+                if (CallbackFaceAuthenticationUpdated.class.equals(Integer.class) || CallbackFaceAuthenticationUpdated.class.equals(Long.class) || CallbackFaceAuthenticationUpdated.class.equals(Float.class) || CallbackFaceAuthenticationUpdated.class.equals(Double.class) || CallbackFaceAuthenticationUpdated.class.equals(Boolean.class) || CallbackFaceAuthenticationUpdated.class.equals(String.class)) {
+                    attemptParsing = typeCoercion;
+                    if (!attemptParsing) {
+                        attemptParsing |= ((CallbackFaceAuthenticationUpdated.class.equals(Integer.class) || CallbackFaceAuthenticationUpdated.class.equals(Long.class)) && token == JsonToken.VALUE_NUMBER_INT);
+                        attemptParsing |= ((CallbackFaceAuthenticationUpdated.class.equals(Float.class) || CallbackFaceAuthenticationUpdated.class.equals(Double.class)) && token == JsonToken.VALUE_NUMBER_FLOAT);
+                        attemptParsing |= (CallbackFaceAuthenticationUpdated.class.equals(Boolean.class) && (token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE));
+                        attemptParsing |= (CallbackFaceAuthenticationUpdated.class.equals(String.class) && token == JsonToken.VALUE_STRING);
+                    }
+                }
+                if (attemptParsing) {
+                    deserialized = tree.traverse(jp.getCodec()).readValueAs(CallbackFaceAuthenticationUpdated.class);
+                    // TODO: there is no validation against JSON schema constraints
+                    // (min, max, enum, pattern...), this does not perform a strict JSON
+                    // validation, which means the 'match' count may be higher than it should be.
+                    match++;
+                    log.log(Level.FINER, "Input data matches schema 'CallbackFaceAuthenticationUpdated'");
+                }
+            } catch (Exception e) {
+                // deserialization failed, continue
+                log.log(Level.FINER, "Input data does not match schema 'CallbackFaceAuthenticationUpdated'", e);
             }
 
             // deserialize CallbackProposalClosed
@@ -315,6 +347,11 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
         setActualInstance(o);
     }
 
+    public CallbackEnvelope(CallbackFaceAuthenticationUpdated o) {
+        super("oneOf", Boolean.FALSE);
+        setActualInstance(o);
+    }
+
     public CallbackEnvelope(CallbackProposalClosed o) {
         super("oneOf", Boolean.FALSE);
         setActualInstance(o);
@@ -342,6 +379,7 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
 
     static {
         schemas.put("CallbackAccountOpeningDelivered", CallbackAccountOpeningDelivered.class);
+        schemas.put("CallbackFaceAuthenticationUpdated", CallbackFaceAuthenticationUpdated.class);
         schemas.put("CallbackProposalClosed", CallbackProposalClosed.class);
         schemas.put("CallbackProposalDecided", CallbackProposalDecided.class);
         schemas.put("CallbackProposalKycRevoked", CallbackProposalKycRevoked.class);
@@ -351,6 +389,7 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
         // Initialize and register the discriminator mappings.
         Map<String, Class<?>> mappings = new HashMap<String, Class<?>>();
         mappings.put("account_opening.delivered", CallbackAccountOpeningDelivered.class);
+        mappings.put("face_authentication.updated", CallbackFaceAuthenticationUpdated.class);
         mappings.put("proposal.closed", CallbackProposalClosed.class);
         mappings.put("proposal.decided", CallbackProposalDecided.class);
         mappings.put("proposal.kyc_revoked", CallbackProposalKycRevoked.class);
@@ -368,7 +407,7 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
     /**
      * Set the instance that matches the oneOf child schema, check
      * the instance parameter is valid against the oneOf child schemas:
-     * CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData
+     * CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData
      *
      * It could be an instance of the 'oneOf' schemas.
      * The oneOf child schemas may themselves be a composed schema (allOf, anyOf, oneOf).
@@ -376,6 +415,11 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
     @Override
     public void setActualInstance(Object instance) {
         if (JSON.isInstanceOf(CallbackAccountOpeningDelivered.class, instance, new HashSet<Class<?>>())) {
+            super.setActualInstance(instance);
+            return;
+        }
+
+        if (JSON.isInstanceOf(CallbackFaceAuthenticationUpdated.class, instance, new HashSet<Class<?>>())) {
             super.setActualInstance(instance);
             return;
         }
@@ -405,14 +449,14 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
             return;
         }
 
-        throw new RuntimeException("Invalid instance type. Must be CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData");
+        throw new RuntimeException("Invalid instance type. Must be CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData");
     }
 
     /**
      * Get the actual instance, which can be the following:
-     * CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData
+     * CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData
      *
-     * @return The actual instance (CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData)
+     * @return The actual instance (CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData)
      */
     @Override
     public Object getActualInstance() {
@@ -428,6 +472,17 @@ public class CallbackEnvelope extends AbstractOpenApiSchema {
      */
     public CallbackAccountOpeningDelivered getCallbackAccountOpeningDelivered() throws ClassCastException {
         return (CallbackAccountOpeningDelivered)super.getActualInstance();
+    }
+
+    /**
+     * Get the actual instance of `CallbackFaceAuthenticationUpdated`. If the actual instance is not `CallbackFaceAuthenticationUpdated`,
+     * the ClassCastException will be thrown.
+     *
+     * @return The actual instance of `CallbackFaceAuthenticationUpdated`
+     * @throws ClassCastException if the instance is not `CallbackFaceAuthenticationUpdated`
+     */
+    public CallbackFaceAuthenticationUpdated getCallbackFaceAuthenticationUpdated() throws ClassCastException {
+        return (CallbackFaceAuthenticationUpdated)super.getActualInstance();
     }
 
     /**

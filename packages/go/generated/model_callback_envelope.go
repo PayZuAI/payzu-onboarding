@@ -18,18 +18,26 @@ import (
 
 // CallbackEnvelope - O corpo de toda entrega de callback; `event` diz o formato de `data`.
 type CallbackEnvelope struct {
-	CallbackAccountOpeningDelivered *CallbackAccountOpeningDelivered
-	CallbackProposalClosed          *CallbackProposalClosed
-	CallbackProposalDecided         *CallbackProposalDecided
-	CallbackProposalKycRevoked      *CallbackProposalKycRevoked
-	CallbackProposalSubmitted       *CallbackProposalSubmitted
-	CallbackProposalWaitingData     *CallbackProposalWaitingData
+	CallbackAccountOpeningDelivered   *CallbackAccountOpeningDelivered
+	CallbackFaceAuthenticationUpdated *CallbackFaceAuthenticationUpdated
+	CallbackProposalClosed            *CallbackProposalClosed
+	CallbackProposalDecided           *CallbackProposalDecided
+	CallbackProposalKycRevoked        *CallbackProposalKycRevoked
+	CallbackProposalSubmitted         *CallbackProposalSubmitted
+	CallbackProposalWaitingData       *CallbackProposalWaitingData
 }
 
 // CallbackAccountOpeningDeliveredAsCallbackEnvelope is a convenience function that returns CallbackAccountOpeningDelivered wrapped in CallbackEnvelope
 func CallbackAccountOpeningDeliveredAsCallbackEnvelope(v *CallbackAccountOpeningDelivered) CallbackEnvelope {
 	return CallbackEnvelope{
 		CallbackAccountOpeningDelivered: v,
+	}
+}
+
+// CallbackFaceAuthenticationUpdatedAsCallbackEnvelope is a convenience function that returns CallbackFaceAuthenticationUpdated wrapped in CallbackEnvelope
+func CallbackFaceAuthenticationUpdatedAsCallbackEnvelope(v *CallbackFaceAuthenticationUpdated) CallbackEnvelope {
+	return CallbackEnvelope{
+		CallbackFaceAuthenticationUpdated: v,
 	}
 }
 
@@ -87,6 +95,18 @@ func (dst *CallbackEnvelope) UnmarshalJSON(data []byte) error {
 		} else {
 			dst.CallbackAccountOpeningDelivered = nil
 			return fmt.Errorf("failed to unmarshal CallbackEnvelope as CallbackAccountOpeningDelivered: %s", err.Error())
+		}
+	}
+
+	// check if the discriminator value is 'face_authentication.updated'
+	if jsonDict["event"] == "face_authentication.updated" {
+		// try to unmarshal JSON data into CallbackFaceAuthenticationUpdated
+		err = json.Unmarshal(data, &dst.CallbackFaceAuthenticationUpdated)
+		if err == nil {
+			return nil // data stored in dst.CallbackFaceAuthenticationUpdated, return on the first match
+		} else {
+			dst.CallbackFaceAuthenticationUpdated = nil
+			return fmt.Errorf("failed to unmarshal CallbackEnvelope as CallbackFaceAuthenticationUpdated: %s", err.Error())
 		}
 	}
 
@@ -159,6 +179,10 @@ func (src CallbackEnvelope) MarshalJSON() ([]byte, error) {
 		return json.Marshal(&src.CallbackAccountOpeningDelivered)
 	}
 
+	if src.CallbackFaceAuthenticationUpdated != nil {
+		return json.Marshal(&src.CallbackFaceAuthenticationUpdated)
+	}
+
 	if src.CallbackProposalClosed != nil {
 		return json.Marshal(&src.CallbackProposalClosed)
 	}
@@ -191,6 +215,10 @@ func (obj *CallbackEnvelope) GetActualInstance() interface{} {
 		return obj.CallbackAccountOpeningDelivered
 	}
 
+	if obj.CallbackFaceAuthenticationUpdated != nil {
+		return obj.CallbackFaceAuthenticationUpdated
+	}
+
 	if obj.CallbackProposalClosed != nil {
 		return obj.CallbackProposalClosed
 	}
@@ -219,6 +247,10 @@ func (obj *CallbackEnvelope) GetActualInstance() interface{} {
 func (obj CallbackEnvelope) GetActualInstanceValue() interface{} {
 	if obj.CallbackAccountOpeningDelivered != nil {
 		return *obj.CallbackAccountOpeningDelivered
+	}
+
+	if obj.CallbackFaceAuthenticationUpdated != nil {
+		return *obj.CallbackFaceAuthenticationUpdated
 	}
 
 	if obj.CallbackProposalClosed != nil {

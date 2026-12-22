@@ -1,7 +1,13 @@
 // What a backend does with the account opening API, one command per step. Node 24 runs the file as it is
 // (`node src/cli.ts`); nothing here is built. Configuration comes from the environment (see `.env.example`).
 import { createServer } from 'node:http';
-import { AccountOpening, AccountOpeningError, verifyCallback, type AuthOptions } from '@payzu/onboarding';
+import {
+  AccountOpening,
+  AccountOpeningError,
+  isKnownCallback,
+  verifyCallback,
+  type AuthOptions,
+} from '@payzu/onboarding';
 
 const DEFAULT_BASE_URL = 'https://api.sandbox.abrirconta.payzu.com.br';
 const DEFAULT_ORIGIN = 'http://localhost:4300';
@@ -11,6 +17,7 @@ const DEFAULT_CALLBACK_PORT = 4310;
 const MAX_CALLBACK_BODY_BYTES = 1024 * 1024;
 // The sandbox's test company: its board needs no analyst, so the proposal is approved by itself.
 const SANDBOX_COMPANY = '12345678000195';
+const SANDBOX_PERSON = '52998224725';
 
 const setting = (name: string, fallback = ''): string => process.env[name] ?? fallback;
 
@@ -100,11 +107,38 @@ const link = async (id: string, delivery: Delivery): Promise<void> => {
   printLink('novo (o anterior deixou de abrir)', issued);
 };
 
+// Without a flag the capture opens by link, in the browser; the result comes by callback or by `facial-status`.
+const face = async (taxId: string, delivery: Delivery): Promise<void> => {
+  const embed = await embedOf(delivery);
+  const created = await api.faceAuthentications.create({
+    external_id: `exemplo:${Date.now()}`,
+    tax_id: taxId,
+    ...(embed ? { embed } : {}),
+  });
+  show('autenticação facial iniciada', { id: created.id, status: created.status, expires_at: created.expires_at });
+  console.log(`\ncapture_url (nunca em log de produção):\n${created.capture_url}`);
+};
+
+const faceStatus = async (id: string): Promise<void> => {
+  const current = await api.faceAuthentications.get(id);
+  show('autenticação facial', {
+    id: current.id,
+    status: current.status,
+    rejection_reason: current.rejection_reason,
+    finished_at: current.finished_at,
+  });
+};
+
+const domain = async (host?: string): Promise<void> => {
+  const current = host ? await api.settings.updateDomain({ host }) : await api.settings.domain();
+  show('domínio dos links', current);
+};
+
 const callbacks = (): void => {
   const secret = setting('PAYZU_CALLBACK_SECRET');
   if (!secret) throw new Error('PAYZU_CALLBACK_SECRET ausente');
   const port = Number(setting('CALLBACK_PORT', String(DEFAULT_CALLBACK_PORT)));
-  createServer((request, response) => {
+  const server = createServer((request, response) => {
     const chunks: Buffer[] = [];
     const read = { bytes: 0, rejected: false };
     request.on('data', (chunk: Buffer) => {
@@ -122,24 +156,36 @@ const callbacks = (): void => {
       if (read.rejected) return;
       try {
         const envelope = verifyCallback({ headers: request.headers, body: Buffer.concat(chunks), secret });
-        show(`callback ${envelope.event}`, { id: envelope.id, proposal: envelope.proposal.id, data: envelope.data });
+        console.log(
+          JSON.stringify({
+            event: isKnownCallback(envelope) ? envelope.event : 'unknown',
+            id: /^[a-zA-Z0-9_-]{1,128}$/.test(envelope.id) ? envelope.id : null,
+            attempt: Number.isSafeInteger(envelope.attempt) && envelope.attempt > 0 ? envelope.attempt : null,
+          }),
+        );
         response.writeHead(204).end();
       } catch (error) {
         console.error('callback recusado:', error instanceof Error ? error.message : error);
         response.writeHead(400).end();
       }
     });
-  }).listen(port, () =>
+  });
+  server.listen(port, () => {
+    const address = server.address();
+    const listeningPort = address && typeof address === 'object' ? address.port : port;
     console.log(
-      `callbacks em http://localhost:${port}/ (exponha com https: URL de callback do tenant ou callbackUrl da proposta)`,
-    ),
-  );
+      `callbacks em http://localhost:${listeningPort}/ (exponha com https: URL de callback do tenant ou callbackUrl da proposta)`,
+    );
+  });
 };
 
 const USAGE = `uso:
   criar [cnpj] [--embed | --app]   cria uma proposta: por link, embutida na página (--embed) ou no app (--app)
   status <id>                      proposta
   link <id> [--embed | --app]      emite outro link; na embutida, o destino pode mudar
+  facial [cpf] [--embed | --app]   inicia uma autenticação facial: por link, na página (--embed) ou no app (--app)
+  facial-status <id>               autenticação facial
+  dominio [host]                   domínio dos links; com host, pede a troca e mostra o CNAME a criar
   callbacks                        recebe e verifica callbacks`;
 
 const run = async (argv: string[]): Promise<void> => {
@@ -149,6 +195,9 @@ const run = async (argv: string[]): Promise<void> => {
   if (command === 'criar') return create(given ?? SANDBOX_COMPANY, delivery);
   if (command === 'status' && given) return status(given);
   if (command === 'link' && given) return link(given, delivery);
+  if (command === 'facial') return face(given ?? SANDBOX_PERSON, delivery);
+  if (command === 'facial-status' && given) return faceStatus(given);
+  if (command === 'dominio') return domain(given);
   if (command === 'callbacks') return callbacks();
   console.log(USAGE);
   process.exitCode = 1;

@@ -8,6 +8,7 @@ use PayZu\Onboarding\AccountOpeningException;
 use PayZu\Onboarding\Callbacks;
 use PayZu\Onboarding\ErrorKind;
 use PayZu\Onboarding\Generated\Model\CallbackAccountOpeningDelivered;
+use PayZu\Onboarding\Generated\Model\CallbackFaceAuthenticationUpdated;
 use PayZu\Onboarding\Generated\Model\CallbackProposalDecided;
 use PayZu\Onboarding\Generated\Model\CallbackProposalKycRevoked;
 use PayZu\Onboarding\Generated\Model\CallbackProposalWaitingData;
@@ -46,6 +47,27 @@ final class CallbacksTest extends TestCase
         self::assertInstanceOf(CallbackAccountOpeningDelivered::class, $event);
         self::assertSame('acc_1', $event->getData()->getAccount()->getProviderAccountId());
         self::assertSame('maria@exemplo.com.br', $event->getData()->getHolder()->getEmail());
+    }
+
+    #[Test]
+    public function aceita_o_resultado_da_autenticacao_facial_que_nao_tem_proposta(): void
+    {
+        $updated = [
+            'id' => 'cb_2',
+            'event' => 'face_authentication.updated',
+            'occurredAt' => '2026-10-09T11:59:58.000Z',
+            'attempt' => 1,
+            'face_authentication' => FakeApi::face(),
+            'data' => ['status' => 'approved', 'rejection_reason' => null],
+        ];
+        $event = $this->verify(json_encode($updated, JSON_THROW_ON_ERROR));
+        self::assertInstanceOf(CallbackFaceAuthenticationUpdated::class, $event);
+        self::assertSame('login-1', $event->getFaceAuthentication()->getExternalId());
+        self::assertSame('approved', $event->getData()->getStatus());
+
+        unset($updated['face_authentication']);
+        $this->expectException(AccountOpeningException::class);
+        $this->verify(json_encode([...$updated, 'proposal' => FakeApi::summary()], JSON_THROW_ON_ERROR));
     }
 
     #[Test]

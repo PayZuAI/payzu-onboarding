@@ -1,6 +1,6 @@
 # @payzu/onboarding
 
-SDK Node.js da API de abertura de conta PayZu. Cria e acompanha propostas, entrega a jornada por link ou embutida no seu site ou app, cadastra onde ela pode aparecer e verifica os callbacks.
+SDK Node.js da API de abertura de conta PayZu. Cria e acompanha propostas, entrega a jornada por link ou embutida no seu site ou app, inicia autenticações faciais, põe os links no seu domínio e verifica os callbacks.
 
 ## Requisitos
 
@@ -75,6 +75,44 @@ created.embedUrl; // entregue à página (@payzu/onboarding-web) ou ao app (@pay
 - A origem exata do site (`embed.origin`, com esquema, host e porta) precisa estar em `allowedOrigins`. Se informar `embed.returnUrl`, cadastre o endereço em `returnUrls`. Com `{ host: 'app' }` sem `returnUrl`, o app dispensa esse cadastro.
 - O modo (`delivery`) fica fixado na criação. Para um link novo (a aba foi fechada, o app foi reinstalado), `proposals.issueLink(id, { embed })`: o anterior deixa de abrir, o titular confirma o código de novo e `embed` pode trocar o destino (do site para o app, por exemplo).
 
+## Autenticação facial
+
+Confira pela face a identidade de quem já é seu cliente, sem criar proposta. A credencial precisa do escopo `face:write` para iniciar e de `face:read` para consultar.
+
+```ts
+const face = await api.faceAuthentications.create({
+  external_id: `login:${sessionId}`,
+  tax_id: '52998224725',
+  embed: { origin: 'https://app.suaempresa.com.br' },
+});
+
+face.capture_url; // entregue à página ou ao app; nunca em log
+```
+
+Entregue a `capture_url` pela sessão autenticada do cliente e mantenha o link fora de logs. Ele vale até `expires_at`. Na página, abra com `mountFaceVerification`, de `@payzu/onboarding-web`. No app, com `FaceVerificationView`, dos SDKs de React Native, iOS e Android.
+
+| Onde a captura abre               | O que enviar                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Por link, no navegador do cliente | Nada em `embed`.                                                                                             |
+| Dentro do seu app                 | `embed.host` igual a `app` e, para mostrar **Voltar ao app**, `embed.return_url` cadastrada em `returnUrls`. |
+| Dentro da sua página              | `embed.origin` com uma origem cadastrada em `allowedOrigins`.                                                |
+
+- Escolha um `external_id` por tentativa. Enquanto ela está aberta, repetir o mesmo corpo devolve uma `capture_url` nova, e a anterior deixa de abrir. Mudar os dados ou repetir uma tentativa encerrada gera `409 face_authentication_conflict`.
+- Com `company_tax_id`, a tentativa só é aprovada se a pessoa for sócia ou administradora da empresa.
+- O resultado chega no callback `face_authentication.updated`, que traz `face_authentication` no lugar de `proposal`. Você também pode consultar com `faceAuthentications.get(id)`. O `status` termina em `approved`, `rejected`, `expired` ou `canceled`. A tela fechada, por si só, não confirma a aprovação.
+- `faceAuthentications.list({ status: 'approved', limit: 20 })` lista as tentativas, mais novas primeiro.
+
+## Domínio próprio
+
+Os links da abertura de conta e da autenticação facial podem sair no endereço da sua empresa. Peça um subdomínio seu com uma conta autorizada para `settings:write` e crie no DNS o CNAME que a resposta traz, sem proxy nem CDN na frente.
+
+```ts
+const { pending } = await api.settings.updateDomain({ host: 'conta.suaempresa.com.br' });
+pending?.record; // { type: 'CNAME', name, value }
+```
+
+O serviço confere o registro, emite o certificado e passa a gerar os links nesse domínio. Você não muda nada na criação, na página nem no app. Até lá, os links saem no endereço em uso. `settings.domain()` mostra o domínio ativo, o que está em ativação e, em `pending.problem`, o que falta. Mantenha o CNAME enquanto houver link enviado. Para voltar ao endereço padrão, use `settings.deleteDomain()`.
+
 ## Consultar uma proposta
 
 No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso do sandbox, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido na criação. Salve o exemplo em `consulta.mjs` e execute `node consulta.mjs`.
@@ -121,13 +159,14 @@ Toda recusa vira `AccountOpeningError` com `kind`, `status`, `code` (estável; d
 
 Códigos que todo integrador trata:
 
-| Código                         | HTTP | Mensagem                                                                         |
-| ------------------------------ | ---- | -------------------------------------------------------------------------------- |
-| `client_code_conflict`         | 409  | O clientCode já foi usado com outro conteúdo.                                    |
-| `embed_origin_not_allowed`     | 400  | A origem não está entre as páginas autorizadas a embutir a jornada deste tenant. |
-| `embed_return_url_not_allowed` | 400  | A URL de retorno não está entre as cadastradas para o app deste tenant.          |
-| `proposal_expired`             | 410  | O prazo da proposta venceu.                                                      |
-| `proposal_not_open`            | 409  | A proposta já foi decidida, expirou ou foi cancelada.                            |
+| Código                         | HTTP | Mensagem                                                                                                                                                     |
+| ------------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `client_code_conflict`         | 409  | O clientCode já foi usado com outro conteúdo.                                                                                                                |
+| `embed_origin_not_allowed`     | 400  | A origem não está entre as páginas autorizadas a embutir a jornada deste tenant.                                                                             |
+| `embed_return_url_not_allowed` | 400  | A URL de retorno não está entre as cadastradas para o app deste tenant.                                                                                      |
+| `face_authentication_conflict` | 409  | O external_id já foi usado com outro conteúdo, refere-se a uma autenticação facial já encerrada ou há uma autenticação facial em andamento para esta sessão. |
+| `proposal_expired`             | 410  | O prazo da proposta venceu.                                                                                                                                  |
+| `proposal_not_open`            | 409  | A proposta já foi decidida, expirou ou foi cancelada.                                                                                                        |
 
 ```ts
 import { AccountOpeningError } from '@payzu/onboarding';
@@ -162,14 +201,17 @@ app.post('/callbacks/payzu', express.raw({ type: '*/*' }), (req, res) => {
 
 `CallbackEnvelope` vem do contrato e é uma união por `event`: o `switch` estreita `data`. Eventos novos podem chegar a qualquer momento: o que esta versão não conhece volta como `UnknownCallbackEnvelope` (assinatura e envelope conferidos, `event` como chegou e `data` sem tipo), e `isKnownCallback` o separa; ignore os que não conhece e responda 2xx, senão a entrega volta nas novas tentativas.
 
-| `event`                     | `data`                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------- |
-| `proposal.submitted`        | `{ status: 'IN_ANALYSIS', resubmitted? }`                                    |
-| `proposal.waiting_data`     | `{ status: 'WAITING_DATA', reasons: [{ code, description }], steps: [...] }` |
-| `proposal.decided`          | `{ status: 'APPROVED' \| 'REPROVED' }`                                       |
-| `proposal.kyc_revoked`      | `{ reasons: [{ code, description }] }`                                       |
-| `proposal.closed`           | `{ status: 'CANCELED' \| 'EXPIRED' }`                                        |
-| `account_opening.delivered` | `{ status: 'DELIVERED', bankReference, account, holder }`                    |
+| `event`                       | `data`                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `proposal.submitted`          | `{ status: 'IN_ANALYSIS', resubmitted? }`                                           |
+| `proposal.waiting_data`       | `{ status: 'WAITING_DATA', reasons: [{ code, description }], steps: [...] }`        |
+| `proposal.decided`            | `{ status: 'APPROVED' \| 'REPROVED' }`                                              |
+| `proposal.kyc_revoked`        | `{ reasons: [{ code, description }] }`                                              |
+| `proposal.closed`             | `{ status: 'CANCELED' \| 'EXPIRED' }`                                               |
+| `account_opening.delivered`   | `{ status: 'DELIVERED', bankReference, account, holder }`                           |
+| `face_authentication.updated` | `{ status: 'approved' \| 'rejected' \| 'expired' \| 'canceled', rejection_reason }` |
+
+`face_authentication.updated` traz a tentativa em `face_authentication` e não tem `proposal`. No TypeScript, leia `proposal` depois de conferir o `event`.
 
 Você recebe `account_opening.delivered` se a sua organização provisiona a própria credencial e a conta foi aberta em um banco parceiro. Guarde os dados na primeira entrega. Eles ficam disponíveis apenas no callback.
 

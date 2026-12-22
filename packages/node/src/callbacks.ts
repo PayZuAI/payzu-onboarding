@@ -17,6 +17,7 @@ export type CallbackEvent = CallbackEnvelope['event'];
 // `event` narrows the known ones.
 export interface UnknownCallbackEnvelope extends Omit<CallbackEnvelope, 'event' | 'data'> {
   event: string;
+  proposal: components['schemas']['ProposalSummary'];
   data: Record<string, unknown>;
 }
 export type VerifiedCallback = CallbackEnvelope | UnknownCallbackEnvelope;
@@ -29,7 +30,10 @@ const DATA_STATUS: Readonly<Record<CallbackEvent, readonly string[] | null>> = {
   'proposal.kyc_revoked': null,
   'proposal.closed': ['CANCELED', 'EXPIRED'],
   'account_opening.delivered': ['DELIVERED'],
+  'face_authentication.updated': ['approved', 'rejected', 'expired', 'canceled'],
 };
+
+const FACE_STATUSES: readonly string[] = ['pending', 'approved', 'rejected', 'expired', 'canceled'];
 
 const isEvent = (value: unknown): value is CallbackEvent =>
   typeof value === 'string' && Object.hasOwn(DATA_STATUS, value);
@@ -52,12 +56,23 @@ const areReasons = (value: unknown): boolean =>
 
 const isNullableText = (value: unknown): boolean => value === null || (typeof value === 'string' && value !== '');
 
+const isNullableDateTime = (value: unknown): boolean =>
+  value === null || (typeof value === 'string' && DATE_TIME.test(value));
+
 const isHolder = (value: unknown): boolean =>
   isRecord(value) &&
   isNullableText(value.name) &&
   isNullableText(value.email) &&
-  (value.emailVerifiedAt === null ||
-    (typeof value.emailVerifiedAt === 'string' && DATE_TIME.test(value.emailVerifiedAt)));
+  isNullableDateTime(value.emailVerifiedAt);
+
+// The face authentication as its read answers it; `company_tax_id` only comes when the attempt was created with one.
+const isFaceAuthentication = (value: unknown): boolean =>
+  isRecord(value) &&
+  [value.id, value.external_id].every((field) => typeof field === 'string' && field !== '') &&
+  typeof value.status === 'string' &&
+  FACE_STATUSES.includes(value.status) &&
+  [value.tax_id, value.company_tax_id ?? null, value.rejection_reason].every(isNullableText) &&
+  isNullableDateTime(value.finished_at);
 
 // The shape each event promises, checked before the body is handed over as that event: a signed body that does not
 // keep the promise is refused, never returned half typed. An unknown event only has to keep the envelope's, with
@@ -67,9 +82,12 @@ const isEnvelope = (value: Record<string, unknown>): value is Record<string, unk
   if (typeof value.id !== 'string' || typeof value.occurredAt !== 'string' || typeof value.attempt !== 'number') {
     return false;
   }
-  if (typeof value.event !== 'string' || !isRecord(proposal) || typeof proposal.id !== 'string' || !isRecord(data)) {
-    return false;
-  }
+  if (typeof value.event !== 'string' || !isRecord(data)) return false;
+  const hasSubject =
+    value.event === 'face_authentication.updated'
+      ? isFaceAuthentication(value.face_authentication)
+      : isRecord(proposal) && typeof proposal.id === 'string';
+  if (!hasSubject) return false;
   if (!isEvent(value.event)) return DATE_TIME.test(value.occurredAt);
   const statuses = DATA_STATUS[value.event];
   if (statuses && (typeof data.status !== 'string' || !statuses.includes(data.status))) return false;
@@ -79,6 +97,7 @@ const isEnvelope = (value: Record<string, unknown>): value is Record<string, unk
     );
   }
   if (value.event === 'proposal.kyc_revoked') return areReasons(data.reasons);
+  if (value.event === 'face_authentication.updated') return isNullableText(data.rejection_reason);
   if (value.event === 'account_opening.delivered') {
     const { account, holder } = data;
     if (!isRecord(account) || !isHolder(holder)) return false;

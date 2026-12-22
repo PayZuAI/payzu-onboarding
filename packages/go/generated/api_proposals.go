@@ -68,7 +68,8 @@ func (a *ProposalsAPIService) CancelProposalExecute(r ApiCancelProposalRequest) 
 		localVarReturnValue *ProposalSummary
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.CancelProposal")
+	const operation = "ProposalsAPIService.CancelProposal"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -107,7 +108,7 @@ func (a *ProposalsAPIService) CancelProposalExecute(r ApiCancelProposalRequest) 
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -234,7 +235,8 @@ func (a *ProposalsAPIService) CreateProposalExecute(r ApiCreateProposalRequest) 
 		localVarReturnValue *ProposalCreated
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.CreateProposal")
+	const operation = "ProposalsAPIService.CreateProposal"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -272,7 +274,7 @@ func (a *ProposalsAPIService) CreateProposalExecute(r ApiCreateProposalRequest) 
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -425,7 +427,8 @@ func (a *ProposalsAPIService) GetProposalExecute(r ApiGetProposalRequest) (*Prop
 		localVarReturnValue *ProposalDetail
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.GetProposal")
+	const operation = "ProposalsAPIService.GetProposal"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -467,7 +470,7 @@ func (a *ProposalsAPIService) GetProposalExecute(r ApiGetProposalRequest) (*Prop
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -580,7 +583,8 @@ func (a *ProposalsAPIService) GetProposalJourneyExecute(r ApiGetProposalJourneyR
 		localVarReturnValue *ProposalJourney
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.GetProposalJourney")
+	const operation = "ProposalsAPIService.GetProposalJourney"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -614,7 +618,7 @@ func (a *ProposalsAPIService) GetProposalJourneyExecute(r ApiGetProposalJourneyR
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -722,7 +726,8 @@ func (a *ProposalsAPIService) IssueProposalLinkExecute(r ApiIssueProposalLinkReq
 		localVarReturnValue *ProposalLinkIssued
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.IssueProposalLink")
+	const operation = "ProposalsAPIService.IssueProposalLink"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -761,7 +766,7 @@ func (a *ProposalsAPIService) IssueProposalLinkExecute(r ApiIssueProposalLinkReq
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -907,7 +912,8 @@ func (a *ProposalsAPIService) ListProposalFilesExecute(r ApiListProposalFilesReq
 		localVarReturnValue *ProposalFiles
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.ListProposalFiles")
+	const operation = "ProposalsAPIService.ListProposalFiles"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -941,7 +947,7 @@ func (a *ProposalsAPIService) ListProposalFilesExecute(r ApiListProposalFilesReq
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1061,7 +1067,8 @@ func (a *ProposalsAPIService) ListProposalsExecute(r ApiListProposalsRequest) (*
 		localVarReturnValue *ProposalPage
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.ListProposals")
+	const operation = "ProposalsAPIService.ListProposals"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1115,7 +1122,7 @@ func (a *ProposalsAPIService) ListProposalsExecute(r ApiListProposalsRequest) (*
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1220,7 +1227,8 @@ func (a *ProposalsAPIService) LookupProposalExecute(r ApiLookupProposalRequest) 
 		localVarReturnValue *ProposalDetail
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ProposalsAPIService.LookupProposal")
+	const operation = "ProposalsAPIService.LookupProposal"
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, operation)
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1258,7 +1266,7 @@ func (a *ProposalsAPIService) LookupProposalExecute(r ApiLookupProposalRequest) 
 		return localVarReturnValue, nil, err
 	}
 
-	localVarHTTPResponse, err := a.client.callAPI(req)
+	localVarHTTPResponse, err := a.client.callAPI(req, operation)
 	if err != nil || localVarHTTPResponse == nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}

@@ -44,6 +44,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/face/authentications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar autenticações faciais
+         * @description Lista as autenticações faciais do tenant ordenadas da mais recente para a mais antiga, com paginação por cursor (`next_cursor`) e filtros opcionais por status, CPF, CNPJ e intervalo de criação. Escopo `face:read`.
+         */
+        get: operations["listFaceAuthentications"];
+        put?: never;
+        /**
+         * Iniciar autenticação facial
+         * @description Cria uma tentativa de autenticação facial para o CPF informado e devolve a URL embutida da captura (`capture_url`), para abrir na sua página ou no seu app, conforme `embed`; sem `embed`, a URL é para a WebView do app. Idempotente por `external_id`: repetir com o mesmo corpo enquanto a tentativa segue aberta rotaciona o token embutido e responde `200`; corpo diferente, tentativa já encerrada ou sessão ativa com `subject_key` divergente (ou presente apenas em um dos lados) responde `409`. Com `company_tax_id`, o quadro de sócios e administradores da empresa é consultado antes de a captura abrir, e a tentativa só é aprovada se a pessoa estiver nele; se a consulta não inicia, o pedido é recusado com `face_company_lookup_unavailable` e nada é criado. Escopo `face:write`.
+         */
+        post: operations["createFaceAuthentication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/face/authentications/{authenticationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar autenticação facial
+         * @description Lê o estado atual da tentativa, consultando o motor de verificação enquanto ela ainda está `pending`. Devolve `tax_id` somente quando `status` é `approved` e nunca expõe URLs de captura. Tentativa criada com `company_tax_id` traz o campo na resposta, preenchido também só quando `approved`; com a face aprovada, ela segue `pending` enquanto o quadro da empresa, ou o nome do CPF quando só ele decide, não chega (e vira `expired` se o prazo passar antes) e termina `rejected` com motivo `not_company_member` quando a pessoa não é sócia nem administradora. O CPF decide sempre que o quadro o traz: homônimo com outro CPF não é reconhecido. Só onde o quadro não traz CPF vale o nome inteiro do CPF: o titular de empresa individual (sem quadro) é reconhecido pelo nome na razão social, e o sócio listado sem CPF, pelo nome inteiro. Escopo `face:read`.
+         */
+        get: operations["getFaceAuthentication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/proposals": {
         parameters: {
             query?: never;
@@ -172,6 +216,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/settings/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domínio próprio dos links
+         * @description O domínio em uso nos links da abertura de conta e da autenticação facial (`active`) e o que está em ativação (`pending`), com o registro de DNS a criar.
+         */
+        get: operations["getDomainSettings"];
+        /**
+         * Pedir um domínio próprio
+         * @description Crie o registro de `pending.record` no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, `active.problem` traz `not_answering` e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+         */
+        put: operations["updateDomainSettings"];
+        post?: never;
+        /**
+         * Remover o domínio próprio
+         * @description Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+         */
+        delete: operations["deleteDomainSettings"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/settings/embed": {
         parameters: {
             query?: never;
@@ -245,7 +317,33 @@ export interface components {
             proposal: components["schemas"]["ProposalSummary"];
         };
         /** @description O corpo de toda entrega de callback; `event` diz o formato de `data`. */
-        CallbackEnvelope: components["schemas"]["CallbackProposalSubmitted"] | components["schemas"]["CallbackProposalWaitingData"] | components["schemas"]["CallbackProposalDecided"] | components["schemas"]["CallbackProposalKycRevoked"] | components["schemas"]["CallbackProposalClosed"] | components["schemas"]["CallbackAccountOpeningDelivered"];
+        CallbackEnvelope: components["schemas"]["CallbackProposalSubmitted"] | components["schemas"]["CallbackProposalWaitingData"] | components["schemas"]["CallbackProposalDecided"] | components["schemas"]["CallbackProposalKycRevoked"] | components["schemas"]["CallbackProposalClosed"] | components["schemas"]["CallbackAccountOpeningDelivered"] | components["schemas"]["CallbackFaceAuthenticationUpdated"];
+        CallbackFaceAuthenticationUpdated: {
+            attempt: number;
+            /** @description O que mudou, gravado na hora do fato. */
+            data: {
+                /** @description Motivo do encerramento; nulo quando não há. */
+                rejection_reason: string | null;
+                /**
+                 * @description Como a tentativa terminou.
+                 * @enum {string}
+                 */
+                status: "approved" | "rejected" | "expired" | "canceled";
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "face_authentication.updated";
+            face_authentication: components["schemas"]["FaceAuthentication"];
+            /** @description Id da entrega; o mesmo em toda nova tentativa, para o integrador descartar repetição. */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Quando o fato aconteceu (não quando a entrega saiu).
+             */
+            occurredAt: string;
+        };
         CallbackProposalClosed: {
             attempt: number;
             /** @description O que mudou, gravado na hora do fato. */
@@ -359,6 +457,19 @@ export interface components {
              */
             occurredAt: string;
             proposal: components["schemas"]["ProposalSummary"];
+        };
+        CreateFaceAuthenticationRequest: {
+            /** @description CNPJ da empresa, 14 posições sem pontuação. Quando enviado, a tentativa só é aprovada se o CPF for sócio, administrador ou titular (empresa individual) da empresa. Procurador ou outro representante que o quadro liste não conta. */
+            company_tax_id?: string;
+            embed?: components["schemas"]["FaceAuthenticationEmbed"];
+            /** @description Chave de idempotência do chamador, única por tenant. */
+            external_id: string;
+            /** @description URL de retorno do app cadastrada em `/v1/settings/embed`. Não combinar com `embed`. */
+            return_url?: string;
+            /** @description Identificador opaco do sujeito autenticado no chamador (16 a 128 caracteres em `[A-Za-z0-9:_-]`). Quando presente na tentativa ativa ou na nova requisição, só permite substituir uma sessão aberta para o mesmo CPF se ambos os valores coincidirem. */
+            subject_key?: string;
+            /** @description CPF do titular, 11 dígitos sem pontuação. */
+            tax_id: string;
         };
         CreateProposalRequest: {
             /**
@@ -516,13 +627,162 @@ export interface components {
              */
             type: "PERSON" | "COMPANY";
         };
+        DomainSettings: {
+            /** @description Domínio ativo, o dos links emitidos agora; nulo quando não há, e os links usam o endereço padrão do serviço. */
+            active: {
+                /**
+                 * Format: date-time
+                 * @description Quando o domínio passou a valer.
+                 */
+                activated_at: string;
+                /** @description Domínio em uso. */
+                host: string;
+                /**
+                 * @description `not_answering` quando o domínio parou de responder: os links saem no endereço padrão do serviço até ele voltar, e ele volta sozinho. Nulo com o domínio funcionando.
+                 * @enum {string|null}
+                 */
+                problem: "not_answering" | null;
+            } | null;
+            /** @description Domínio em ativação; nulo quando não há troca em andamento. */
+            pending: {
+                /** @description Domínio pedido, ainda fora de uso. */
+                host: string;
+                /**
+                 * Format: date-time
+                 * @description Última conferência; nulo antes da primeira.
+                 */
+                last_checked_at: string | null;
+                /**
+                 * @description O que segura a ativação: `cname_not_found` (sem CNAME), `cname_mismatch` (CNAME para outro endereço), `caa_forbidden` (o CAA do domínio não libera a emissão: acrescente `pki.goog` ou `letsencrypt.org`, e só o segundo serve para domínio com acento) ou `certificate_failed` (emissão recusada: repita o pedido para emitir de novo). Nulo enquanto só falta esperar.
+                 * @enum {string|null}
+                 */
+                problem: "cname_not_found" | "cname_mismatch" | "caa_forbidden" | "certificate_failed" | null;
+                /** @description Registro a criar no DNS do domínio, sem proxy nem CDN na frente. */
+                record: {
+                    /** @description Nome do registro. */
+                    name: string;
+                    /**
+                     * @description Tipo do registro.
+                     * @enum {string}
+                     */
+                    type: "CNAME";
+                    /** @description Valor do registro, só deste pedido. */
+                    value: string;
+                };
+                /**
+                 * Format: date-time
+                 * @description Quando o domínio foi pedido.
+                 */
+                requested_at: string;
+                /**
+                 * @description `pending_dns` espera o registro no DNS; `pending_certificate` espera o certificado HTTPS.
+                 * @enum {string}
+                 */
+                status: "pending_dns" | "pending_certificate";
+            } | null;
+        };
         EmbedSettings: {
             /** @description Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida. */
             allowedOrigins: string[];
-            /** @description Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço. */
-            baseUrl?: string;
             /** @description URLs para as quais um app pode ser devolvido ao fim da jornada embutida; vale por prefixo de caminho. */
             returnUrls: string[];
+        };
+        FaceAuthentication: {
+            /** @description CNPJ da empresa enviado na criação; vem só na tentativa criada com `company_tax_id`, preenchido só quando `status` é `approved`. */
+            company_tax_id?: string | null;
+            /** @description Chave de idempotência enviada na criação. */
+            external_id: string;
+            /**
+             * Format: date-time
+             * @description Data e hora em que a tentativa saiu de `pending`; nula enquanto ela está aberta.
+             */
+            finished_at: string | null;
+            /** @description Id da autenticação facial. */
+            id: string;
+            /** @description Motivo do encerramento: em `rejected`, o da reprovação (`not_company_member` quando a pessoa não está no quadro da empresa); em `canceled`, `screen_left` (o titular saiu da tela) ou `superseded` (uma nova tentativa substituiu esta). Nulo nos demais status. */
+            rejection_reason: string | null;
+            /**
+             * @description Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo da tentativa passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`).
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "expired" | "canceled";
+            /** @description CPF do titular, 11 dígitos sem pontuação; preenchido só quando `status` é `approved`. */
+            tax_id: string | null;
+        };
+        FaceAuthenticationCreated: {
+            /**
+             * Format: uri
+             * @description URL embutida e assinada da captura, para abrir no app ou no iframe; vale até `expires_at`. Cada repetição da criação devolve uma nova, e a anterior deixa de abrir.
+             */
+            capture_url: string;
+            /**
+             * Format: date-time
+             * @description Prazo da tentativa: data e hora até quando a captura pode ser feita; aberta depois dele, vira `expired`.
+             */
+            expires_at: string;
+            /** @description Chave de idempotência enviada na criação. */
+            external_id: string;
+            /** @description Id da autenticação facial. */
+            id: string;
+            /**
+             * @description Status da tentativa; na criação e na repetição, sempre `pending`.
+             * @enum {string}
+             */
+            status: "pending";
+        };
+        /** @description Destino da captura embutida: iframe web (`origin`) ou WebView de app (`host: "app"`). */
+        FaceAuthenticationEmbed: {
+            /**
+             * @description Valor fixo `app`: a captura abre em tela cheia na WebView do aplicativo.
+             * @enum {string}
+             */
+            host?: "app";
+            /** @description Origem exata (`https://host`) cadastrada em `/v1/settings/embed` autorizada a emoldurar a captura em iframe web. Informe `origin` ou `host`, nunca os dois. */
+            origin?: string;
+            /** @description URL de retorno do app cadastrada em `/v1/settings/embed`; aceita apenas com `host = app`. */
+            return_url?: string;
+        };
+        FaceAuthenticationPage: {
+            /** @description Itens da página. */
+            items: {
+                /**
+                 * @description Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física.
+                 * @enum {string}
+                 */
+                check_kind: "face_auth" | "pf_onboarding";
+                /** @description CNPJ da empresa enviado na criação; nulo quando a tentativa não tem empresa. */
+                company_tax_id: string | null;
+                /**
+                 * Format: date-time
+                 * @description Data e hora em que a tentativa foi criada.
+                 */
+                created_at: string;
+                /**
+                 * Format: date-time
+                 * @description Prazo da tentativa: data e hora até quando a captura pode ser feita; aberta depois dele, vira `expired`.
+                 */
+                expires_at: string;
+                /** @description Chave de idempotência enviada na criação. */
+                external_id: string;
+                /**
+                 * Format: date-time
+                 * @description Data e hora em que a tentativa saiu de `pending`; nula enquanto ela está aberta.
+                 */
+                finished_at: string | null;
+                /** @description Id da autenticação facial. */
+                id: string;
+                /** @description Motivo do encerramento: em `rejected`, o da reprovação (`not_company_member` quando a pessoa não está no quadro da empresa); em `canceled`, `screen_left` (o titular saiu da tela) ou `superseded` (uma nova tentativa substituiu esta). Nulo nos demais status. */
+                rejection_reason: string | null;
+                /**
+                 * @description Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo `expires_at` passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`).
+                 * @enum {string}
+                 */
+                status: "pending" | "approved" | "rejected" | "expired" | "canceled";
+                /** @description CPF do titular, 11 dígitos sem pontuação. */
+                tax_id: string;
+            }[];
+            /** @description Cursor da próxima página, para enviar em `cursor`; nulo quando esta é a última. */
+            next_cursor: string | null;
         };
         IssueLinkRequest: {
             embed?: components["schemas"]["ProposalEmbed"];
@@ -1107,10 +1367,12 @@ export interface components {
         UpdateEmbedSettingsRequest: {
             /** @description Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida, até 50; sem o campo, nenhuma. */
             allowedOrigins?: string[];
-            /** @description Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço. */
-            baseUrl?: string;
             /** @description URLs para as quais um app pode ser devolvido ao fim da jornada embutida, até 50; cada uma vale também para os caminhos abaixo dela. Sem o campo, nenhuma. */
             returnUrls?: string[];
+        };
+        UpdateTenantDomainRequest: {
+            /** @description Domínio, sem esquema, porta nem caminho, com até 45 caracteres (o link tem de caber num SMS). Use um subdomínio: o registro pedido é um CNAME. */
+            host: string;
         };
     };
     responses: never;
@@ -1193,6 +1455,276 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OauthError"];
+                };
+            };
+        };
+    };
+    listFaceAuthentications: {
+        parameters: {
+            query?: {
+                /** @description Só as tentativas desta empresa, CNPJ de 14 posições sem pontuação. */
+                company_tax_id?: string;
+                /** @description Só as tentativas criadas a partir deste instante (data e hora). */
+                created_from?: string;
+                /** @description Só as tentativas criadas até este instante (data e hora). */
+                created_to?: string;
+                /** @description Cursor da página pedida: o `next_cursor` da resposta anterior. Sem ele, a primeira página. */
+                cursor?: string;
+                /** @description Quantidade máxima de itens na página, de 1 a 100; sem o parâmetro, 50. */
+                limit?: number;
+                /** @description Status das tentativas listadas; sem o filtro, todas. */
+                status?: "pending" | "approved" | "rejected" | "expired" | "canceled";
+                /** @description Só as tentativas deste CPF, 11 dígitos sem pontuação. */
+                tax_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de autenticações faciais. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "id": "cmfa1k2p30001s60af7x9q2m4",
+                     *           "external_id": "login-20261216-000187",
+                     *           "status": "pending",
+                     *           "check_kind": "face_auth",
+                     *           "tax_id": "52998224725",
+                     *           "company_tax_id": null,
+                     *           "rejection_reason": null,
+                     *           "created_at": "2026-12-16T14:00:00.000Z",
+                     *           "expires_at": "2026-12-16T14:15:00.000Z",
+                     *           "finished_at": null
+                     *         },
+                     *         {
+                     *           "id": "cmfa0z8r20001s60ab3c5d7e9",
+                     *           "external_id": "login-20261216-000142",
+                     *           "status": "approved",
+                     *           "check_kind": "face_auth",
+                     *           "tax_id": "52998224725",
+                     *           "company_tax_id": "12345678000195",
+                     *           "rejection_reason": null,
+                     *           "created_at": "2026-12-16T13:20:00.000Z",
+                     *           "expires_at": "2026-12-16T13:35:00.000Z",
+                     *           "finished_at": "2026-12-16T13:22:41.000Z"
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["FaceAuthenticationPage"];
+                };
+            };
+            /** @description Corpo ou parâmetros inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial ausente, inválida ou vencida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial sem permissão para esta rota ou tenant desativado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createFaceAuthentication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFaceAuthenticationRequest"];
+            };
+        };
+        responses: {
+            /** @description Tentativa já existente devolvida com novo link embutido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "cmfa1k2p30001s60af7x9q2m4",
+                     *       "external_id": "login-20261216-000187",
+                     *       "status": "pending",
+                     *       "capture_url": "https://abrirconta.payzu.com.br/embed/Q7mX2rT9vB4nL8kP?h=app&s=64cca8841bdbd01a1ec50bae05d96865bfb51659d4cf4df220c66b9625a851b1",
+                     *       "expires_at": "2026-12-16T14:15:00.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["FaceAuthenticationCreated"];
+                };
+            };
+            /** @description Tentativa criada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "cmfa1k2p30001s60af7x9q2m4",
+                     *       "external_id": "login-20261216-000187",
+                     *       "status": "pending",
+                     *       "capture_url": "https://abrirconta.payzu.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=909f781a7098d758255b909ba3a20156bc735d53812da8418585428b3877e22f",
+                     *       "expires_at": "2026-12-16T14:15:00.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["FaceAuthenticationCreated"];
+                };
+            };
+            /** @description Corpo ou parâmetros inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial ausente, inválida ou vencida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial sem permissão para esta rota ou tenant desativado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflito com o estado atual do recurso. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Requisição válida que não pode ser processada. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Excesso de tentativas ou de requisições. */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dependência indisponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getFaceAuthentication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da autenticação facial. */
+                authenticationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado atual da tentativa. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "cmfa0z8r20001s60ab3c5d7e9",
+                     *       "external_id": "login-20261216-000142",
+                     *       "status": "approved",
+                     *       "tax_id": "52998224725",
+                     *       "company_tax_id": "12345678000195",
+                     *       "rejection_reason": null,
+                     *       "finished_at": "2026-12-16T13:22:41.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["FaceAuthentication"];
+                };
+            };
+            /** @description Credencial ausente, inválida ou vencida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial sem permissão para esta rota ou tenant desativado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Recurso inexistente neste tenant. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2007,6 +2539,174 @@ export interface operations {
             };
             /** @description Recurso inexistente neste tenant. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDomainSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Domínio em uso e em ativação. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": null,
+                     *       "pending": {
+                     *         "host": "conta.empresa.com.br",
+                     *         "status": "pending_dns",
+                     *         "problem": "cname_not_found",
+                     *         "record": {
+                     *           "type": "CNAME",
+                     *           "name": "conta.empresa.com.br",
+                     *           "value": "4f1c2b7a9d3e4056b8c1d2e3f4a5b6c7.dominios.exemplo.com.br"
+                     *         },
+                     *         "requested_at": "2026-10-16T18:52:41.000Z",
+                     *         "last_checked_at": "2026-10-16T18:52:41.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DomainSettings"];
+                };
+            };
+            /** @description Credencial ausente, inválida ou vencida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial sem permissão para esta rota ou tenant desativado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateDomainSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description Domínio pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": null,
+                     *       "pending": {
+                     *         "host": "conta.empresa.com.br",
+                     *         "status": "pending_dns",
+                     *         "problem": "cname_not_found",
+                     *         "record": {
+                     *           "type": "CNAME",
+                     *           "name": "conta.empresa.com.br",
+                     *           "value": "4f1c2b7a9d3e4056b8c1d2e3f4a5b6c7.dominios.exemplo.com.br"
+                     *         },
+                     *         "requested_at": "2026-10-16T18:52:41.000Z",
+                     *         "last_checked_at": "2026-10-16T18:52:41.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DomainSettings"];
+                };
+            };
+            /** @description Corpo ou parâmetros inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial ausente, inválida ou vencida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial sem permissão para esta rota ou tenant desativado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dependência indisponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteDomainSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Domínio removido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credencial ausente, inválida ou vencida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Credencial sem permissão para esta rota ou tenant desativado. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

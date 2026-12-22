@@ -28,6 +28,16 @@ RSpec.describe PayZu::Onboarding::Callbacks do
     expect(event.proposal.id).to eq('prop_1')
   end
 
+  it 'aceita o resultado da autenticação facial, que não tem proposta' do
+    updated = { id: 'cb_2', event: 'face_authentication.updated', occurredAt: '2026-10-09T11:59:58.000Z', attempt: 1,
+                face_authentication: Fixtures.face, data: { status: 'approved', rejection_reason: nil } }
+    event = verify(JSON.generate(updated))
+    expect(event).to be_a(PayZuOnboardingGenerated::CallbackFaceAuthenticationUpdated)
+    expect([event.face_authentication.external_id, event.data.status]).to eq(%w[login-1 approved])
+    without_face = updated.except(:face_authentication).merge(proposal: Fixtures.summary)
+    expect(refusal { verify(JSON.generate(without_face)) }.message).to include('fora do formato')
+  end
+
   it 'cabeçalhos valem em qualquer caixa, em lista e no formato do Rack' do
     body = JSON.generate(decided)
     timestamp = (now - 2).to_s

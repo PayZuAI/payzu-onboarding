@@ -24,6 +24,7 @@ import java.util.function.Supplier;
  */
 public final class AccountOpening {
   private final ProposalsResource proposals;
+  private final FaceAuthenticationsResource faceAuthentications;
   private final SettingsResource settings;
   private final ApiClient api;
   private final Supplier<String> token;
@@ -50,6 +51,7 @@ public final class AccountOpening {
               .header("User-Agent", "payzu-onboarding-java/" + Version.CURRENT);
         });
     this.proposals = new ProposalsResource(api);
+    this.faceAuthentications = new FaceAuthenticationsResource(api);
     this.settings = new SettingsResource(api);
   }
 
@@ -59,6 +61,10 @@ public final class AccountOpening {
 
   public ProposalsResource proposals() {
     return proposals;
+  }
+
+  public FaceAuthenticationsResource faceAuthentications() {
+    return faceAuthentications;
   }
 
   public SettingsResource settings() {

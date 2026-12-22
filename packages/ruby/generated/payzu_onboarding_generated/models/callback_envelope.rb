@@ -21,6 +21,7 @@ module PayZuOnboardingGenerated
       def openapi_one_of
         [
           :'CallbackAccountOpeningDelivered',
+          :'CallbackFaceAuthenticationUpdated',
           :'CallbackProposalClosed',
           :'CallbackProposalDecided',
           :'CallbackProposalKycRevoked',
@@ -38,6 +39,7 @@ module PayZuOnboardingGenerated
       def openapi_discriminator_mapping
         {
           :'account_opening.delivered' => :'CallbackAccountOpeningDelivered',
+          :'face_authentication.updated' => :'CallbackFaceAuthenticationUpdated',
           :'proposal.closed' => :'CallbackProposalClosed',
           :'proposal.decided' => :'CallbackProposalDecided',
           :'proposal.kyc_revoked' => :'CallbackProposalKycRevoked',

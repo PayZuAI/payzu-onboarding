@@ -7,5 +7,5 @@ namespace PayZu\Onboarding;
 /** A versão deste pacote, a mesma dos demais SDKs de abertura de conta. */
 final class Version
 {
-    public const CURRENT = '0.2.0';
+    public const CURRENT = '0.3.0';
 }

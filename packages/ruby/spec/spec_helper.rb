@@ -21,6 +21,11 @@ module Fixtures
     summary.merge(metadata: nil, contactVerifiedAt: '2026-10-16T18:40:12.000Z', steps: [], documents: [])
   end
 
+  def self.face
+    { id: 'face_1', external_id: 'login-1', status: 'approved', tax_id: '52998224725', rejection_reason: nil,
+      finished_at: '2026-12-16T14:02:41.000Z' }
+  end
+
   def self.journey
     {
       proposalId: 'prop_1', status: 'IN_PROGRESS', currentStep: 'MEMBERS',

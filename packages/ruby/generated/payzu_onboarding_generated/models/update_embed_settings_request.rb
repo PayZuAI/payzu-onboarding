@@ -15,9 +15,6 @@ require 'time'
 
 module PayZuOnboardingGenerated
   class UpdateEmbedSettingsRequest < ApiModelBase
-    # Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.
-    attr_reader :base_url
-
     # Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida, até 50; sem o campo, nenhuma.
     attr_reader :allowed_origins
 
@@ -27,7 +24,6 @@ module PayZuOnboardingGenerated
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'base_url' => :'baseUrl',
         :'allowed_origins' => :'allowedOrigins',
         :'return_urls' => :'returnUrls'
       }
@@ -46,7 +42,6 @@ module PayZuOnboardingGenerated
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'base_url' => :'String',
         :'allowed_origins' => :'Array<String>',
         :'return_urls' => :'Array<String>'
       }
@@ -74,10 +69,6 @@ module PayZuOnboardingGenerated
         h[k.to_sym] = v
       }
 
-      if attributes.key?(:'base_url')
-        self.base_url = attributes[:'base_url']
-      end
-
       if attributes.key?(:'allowed_origins')
         if (value = attributes[:'allowed_origins']).is_a?(Array)
           self.allowed_origins = value
@@ -96,14 +87,6 @@ module PayZuOnboardingGenerated
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if !@base_url.nil? && @base_url.to_s.length > 253
-        invalid_properties.push('invalid value for "base_url", the character length must be smaller than or equal to 253.')
-      end
-
-      if !@base_url.nil? && @base_url.to_s.length < 1
-        invalid_properties.push('invalid value for "base_url", the character length must be greater than or equal to 1.')
-      end
-
       if !@allowed_origins.nil? && @allowed_origins.length > 50
         invalid_properties.push('invalid value for "allowed_origins", number of items must be less than or equal to 50.')
       end
@@ -119,29 +102,9 @@ module PayZuOnboardingGenerated
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if !@base_url.nil? && @base_url.to_s.length > 253
-      return false if !@base_url.nil? && @base_url.to_s.length < 1
       return false if !@allowed_origins.nil? && @allowed_origins.length > 50
       return false if !@return_urls.nil? && @return_urls.length > 50
       true
-    end
-
-    # Custom attribute writer method with validation
-    # @param [Object] base_url Value to be assigned
-    def base_url=(base_url)
-      if base_url.nil?
-        fail ArgumentError, 'base_url cannot be nil'
-      end
-
-      if base_url.to_s.length > 253
-        fail ArgumentError, 'invalid value for "base_url", the character length must be smaller than or equal to 253.'
-      end
-
-      if base_url.to_s.length < 1
-        fail ArgumentError, 'invalid value for "base_url", the character length must be greater than or equal to 1.'
-      end
-
-      @base_url = base_url
     end
 
     # Custom attribute writer method with validation
@@ -177,7 +140,6 @@ module PayZuOnboardingGenerated
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          base_url == o.base_url &&
           allowed_origins == o.allowed_origins &&
           return_urls == o.return_urls
     end
@@ -191,7 +153,7 @@ module PayZuOnboardingGenerated
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [base_url, allowed_origins, return_urls].hash
+      [allowed_origins, return_urls].hash
     end
 
     # Builds the object from hash

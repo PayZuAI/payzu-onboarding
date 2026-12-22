@@ -29,7 +29,13 @@ export type ProposalSummary = Schemas['ProposalSummary'];
 export type ProposalDetail = Schemas['ProposalDetail'];
 export type ProposalPage = Schemas['ProposalPage'];
 export type ProposalLinkIssued = Schemas['ProposalLinkIssued'];
+export type CreateFaceAuthenticationInput = Json<'/v1/face/authentications', 'post'>;
+export type ListFaceAuthenticationsQuery = NonNullable<Query<'/v1/face/authentications', 'get'>>;
+export type FaceAuthenticationCreated = Schemas['FaceAuthenticationCreated'];
+export type FaceAuthentication = Schemas['FaceAuthentication'];
+export type FaceAuthenticationPage = Schemas['FaceAuthenticationPage'];
 export type EmbedSettings = Schemas['EmbedSettings'];
+export type DomainSettings = Schemas['DomainSettings'];
 
 const id = (value: string) => ({ params: { path: { id: value } } });
 
@@ -90,8 +96,32 @@ export class ProposalsResource {
   }
 }
 
-// The tenant's configuration: the pages and apps where the journey may be embedded. The update replaces the whole
-// section.
+// The standalone face authentication: one CPF checked by its face, with no proposal. Create it from the backend, open
+// `capture_url` in your page or app and trust the result only here or in the callback. Names keep the routes'
+// snake_case.
+export class FaceAuthenticationsResource {
+  constructor(private readonly api: ApiClient) {}
+
+  // Idempotent by `external_id`: while the attempt is open, the same body gives it back with a new `capture_url` (the
+  // previous one stops opening); a different body, or an attempt that ended, is refused.
+  create(input: CreateFaceAuthenticationInput): Promise<FaceAuthenticationCreated> {
+    return unwrap(this.api.POST('/v1/face/authentications', { body: input }));
+  }
+
+  // Every attempt, newest first.
+  list(query: ListFaceAuthenticationsQuery = {}): Promise<FaceAuthenticationPage> {
+    return unwrap(this.api.GET('/v1/face/authentications', { params: { query } }));
+  }
+
+  get(authenticationId: string): Promise<FaceAuthentication> {
+    return unwrap(
+      this.api.GET('/v1/face/authentications/{authenticationId}', { params: { path: { authenticationId } } }),
+    );
+  }
+}
+
+// The tenant's configuration: the pages and apps where the journey and the face capture may be embedded (the update
+// replaces the whole section) and the domain their links open in.
 export class SettingsResource {
   constructor(private readonly api: ApiClient) {}
 
@@ -101,5 +131,20 @@ export class SettingsResource {
 
   updateEmbed(input: Json<'/v1/settings/embed', 'put'>): Promise<EmbedSettings> {
     return unwrap(this.api.PUT('/v1/settings/embed', { body: input }));
+  }
+
+  // The domain in use (`active`) and the one being activated (`pending`), with the DNS record to create.
+  domain(): Promise<DomainSettings> {
+    return unwrap(this.api.GET('/v1/settings/domain'));
+  }
+
+  // Asks for a domain. The links move to it by themselves once its CNAME is in place; asking again checks it at once.
+  updateDomain(input: Json<'/v1/settings/domain', 'put'>): Promise<DomainSettings> {
+    return unwrap(this.api.PUT('/v1/settings/domain', { body: input }));
+  }
+
+  // The next links go back to the default address. Keep the CNAME while there are links sent in the domain.
+  async deleteDomain(): Promise<void> {
+    await unwrap(this.api.DELETE('/v1/settings/domain'));
   }
 }

@@ -1,17 +1,17 @@
 # PayZu Onboarding para iOS
 
-Abra o cadastro dentro do app com `AccountOpeningView` (SwiftUI) ou `AccountOpeningViewController` (UIKit). A tela usa `WKWebView` para capturar o documento e a selfie. Seu servidor cria a proposta e confirma o resultado pela API ou por callback.
+Abra o cadastro dentro do app com `AccountOpeningView` (SwiftUI) ou `AccountOpeningViewController` (UIKit), e a verificação facial com `FaceVerificationView` ou `FaceVerificationViewController`. A tela usa `WKWebView` para capturar o documento e a selfie. Seu servidor cria a proposta e confirma o resultado pela API ou por callback.
 
 ## Instalação com Swift Package Manager
 
 Use iOS 15 ou superior, Xcode 16 ou superior e uma ferramenta compatível com Swift 6. O pacote não exige outras bibliotecas.
 
-No Xcode, abra **File > Add Package Dependencies**, informe `https://github.com/PayZuAI/payzu-onboarding.git` e escolha a versão exata `0.2.0`. Adicione o produto `PayZuOnboarding` ao alvo do app.
+No Xcode, abra **File > Add Package Dependencies**, informe `https://github.com/PayZuAI/payzu-onboarding.git` e escolha a versão exata `0.3.0`. Adicione o produto `PayZuOnboarding` ao alvo do app.
 
 Se o projeto usa `Package.swift`, inclua a dependência no pacote.
 
 ```swift
-.package(url: "https://github.com/PayZuAI/payzu-onboarding.git", exact: "0.2.0")
+.package(url: "https://github.com/PayZuAI/payzu-onboarding.git", exact: "0.3.0")
 ```
 
 Adicione o produto às dependências do alvo.
@@ -79,6 +79,34 @@ Use `AccountOpeningController` se o app também gerencia a busca da sessão. For
 
 Chame `dismiss()` para encerrar a sessão. Uma resposta atrasada de uma abertura anterior é descartada.
 
+## Verificação facial
+
+Para conferir a identidade de quem já é seu cliente, o servidor inicia uma autenticação facial com `embed.host` igual a `app` e entrega a `capture_url` ao app. Não é preciso criar proposta.
+
+```swift
+import PayZuOnboarding
+import SwiftUI
+
+struct ConfirmarIdentidade: View {
+  let captureURL: URL
+  let fecharEConsultar: () -> Void
+
+  var body: some View {
+    FaceVerificationView(
+      session: FaceVerificationSession(url: captureURL),
+      onEvent: { event in
+        if case .closed = event.kind { fecharEConsultar() }
+      },
+      onReturn: { _ in fecharEConsultar() }
+    )
+  }
+}
+```
+
+`closed(.completed)` indica que a captura terminou, não a aprovação. Confirme o resultado no servidor pelo callback `face_authentication.updated` ou pela consulta da tentativa.
+
+Quando o app vai para segundo plano, o SDK encerra a tentativa e entrega `closed(.canceled)`. Para tentar de novo, o servidor inicia outra com um `external_id` novo. Fechar a tela com o app aberto não encerra a tentativa: até `expires_at`, repetir a criação com o mesmo `external_id` devolve outra `capture_url`. Se o app também busca o link, use `FaceVerificationController`, com `present()`, `dismiss()`, `handle(_:)` e `handleReturn(_:)`.
+
 ## Eventos da página
 
 Os [eventos](https://docs.payzu.com.br/docs/onboarding/embutida-eventos) atualizam a interface. `ready` indica que a página carregou. Em `step`, respeite `viewport` quando a captura pedir tela cheia. `sessionRequired` solicita nova confirmação do código. `externalLink` abre ajuda ou termos e `error` indica um erro que a própria página já exibiu.
@@ -87,7 +115,7 @@ Os [eventos](https://docs.payzu.com.br/docs/onboarding/embutida-eventos) atualiz
 
 ## Proteção da sessão
 
-- O SDK verifica se o link é de app e usa HTTPS, exceto em desenvolvimento local. O servidor da jornada valida a assinatura.
+- O SDK verifica se o link é de app e usa HTTPS, exceto em desenvolvimento local. Ele aceita links em qualquer domínio, inclusive no da sua empresa, sem configuração no app. O servidor da jornada valida a assinatura.
 - A WebView só aceita mensagens do quadro principal, da origem da jornada, com o identificador aleatório da instância. A sessão fica em memória por padrão.
 - Use `AccountOpeningOptions` para ajustar microfone, armazenamento e links externos. Em geral, deixe `returnURL` sem valor para respeitar o retorno assinado no link. Ative `isInspectable` apenas em desenvolvimento.
 
@@ -95,7 +123,7 @@ Os [eventos](https://docs.payzu.com.br/docs/onboarding/embutida-eventos) atualiz
 
 | Sinal | O que verificar |
 | --- | --- |
-| `invalidEmbedURL` | Use a `embedUrl` emitida para `app`. Preserve o caminho e os parâmetros recebidos, inclusive a assinatura. |
+| `invalidEmbedURL` | Use a `embedUrl` ou a `capture_url` emitida para `app`. Preserve o caminho e os parâmetros recebidos, inclusive a assinatura. |
 | `httpStatus(403)` | Confira se o link foi substituído. Consulte a proposta antes de [gerar outro link](https://docs.payzu.com.br/docs/onboarding/embutida-gerar-outro-link). |
 | `onReturn` não foi chamado | Confira se o servidor enviou `embed.returnUrl` na proposta e se o cliente tocou em **Voltar ao app**. |
 

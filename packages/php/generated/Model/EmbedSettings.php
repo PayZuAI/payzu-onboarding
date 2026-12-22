@@ -58,7 +58,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      * @var string[]
      */
     protected static $openAPITypes = [
-        'baseUrl' => 'string',
         'allowedOrigins' => 'string[]',
         'returnUrls' => 'string[]'
     ];
@@ -71,7 +70,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      * @psalm-var array<string, string|null>
      */
     protected static $openAPIFormats = [
-        'baseUrl' => null,
         'allowedOrigins' => null,
         'returnUrls' => null
     ];
@@ -82,7 +80,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      * @var boolean[]
      */
     protected static array $openAPINullables = [
-        'baseUrl' => false,
         'allowedOrigins' => false,
         'returnUrls' => false
     ];
@@ -173,7 +170,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      * @var string[]
      */
     protected static $attributeMap = [
-        'baseUrl' => 'baseUrl',
         'allowedOrigins' => 'allowedOrigins',
         'returnUrls' => 'returnUrls'
     ];
@@ -184,7 +180,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      * @var string[]
      */
     protected static $setters = [
-        'baseUrl' => 'setBaseUrl',
         'allowedOrigins' => 'setAllowedOrigins',
         'returnUrls' => 'setReturnUrls'
     ];
@@ -195,7 +190,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      * @var string[]
      */
     protected static $getters = [
-        'baseUrl' => 'getBaseUrl',
         'allowedOrigins' => 'getAllowedOrigins',
         'returnUrls' => 'getReturnUrls'
     ];
@@ -257,7 +251,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
      */
     public function __construct(?array $data = null)
     {
-        $this->setIfExists('baseUrl', $data ?? [], null);
         $this->setIfExists('allowedOrigins', $data ?? [], null);
         $this->setIfExists('returnUrls', $data ?? [], null);
     }
@@ -289,14 +282,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
     {
         $invalidProperties = [];
 
-        if (!is_null($this->container['baseUrl']) && (mb_strlen($this->container['baseUrl']) > 253)) {
-            $invalidProperties[] = "invalid value for 'baseUrl', the character length must be smaller than or equal to 253.";
-        }
-
-        if (!is_null($this->container['baseUrl']) && (mb_strlen($this->container['baseUrl']) < 1)) {
-            $invalidProperties[] = "invalid value for 'baseUrl', the character length must be bigger than or equal to 1.";
-        }
-
         if ($this->container['allowedOrigins'] === null) {
             $invalidProperties[] = "'allowedOrigins' can't be null";
         }
@@ -317,40 +302,6 @@ class EmbedSettings implements ModelInterface, ArrayAccess, \JsonSerializable
         return count($this->listInvalidProperties()) === 0;
     }
 
-
-    /**
-     * Gets baseUrl
-     *
-     * @return string|null
-     */
-    public function getBaseUrl()
-    {
-        return $this->container['baseUrl'];
-    }
-
-    /**
-     * Sets baseUrl
-     *
-     * @param string|null $baseUrl Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.
-     *
-     * @return self
-     */
-    public function setBaseUrl($baseUrl)
-    {
-        if (is_null($baseUrl)) {
-            throw new \InvalidArgumentException('non-nullable baseUrl cannot be null');
-        }
-        if ((mb_strlen($baseUrl) > 253)) {
-            throw new \InvalidArgumentException('invalid length for $baseUrl when calling EmbedSettings., must be smaller than or equal to 253.');
-        }
-        if ((mb_strlen($baseUrl) < 1)) {
-            throw new \InvalidArgumentException('invalid length for $baseUrl when calling EmbedSettings., must be bigger than or equal to 1.');
-        }
-
-        $this->container['baseUrl'] = $baseUrl;
-
-        return $this;
-    }
 
     /**
      * Gets allowedOrigins

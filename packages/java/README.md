@@ -1,6 +1,6 @@
 # PayZu Onboarding para Java
 
-No servidor, use Java 11 ou superior para criar propostas de abertura de conta, acompanhar a análise e verificar callbacks. Você pode entregar a jornada por link ou abrir o cadastro dentro do seu site ou app.
+No servidor, use Java 11 ou superior para criar propostas de abertura de conta, iniciar autenticações faciais, acompanhar a análise e verificar callbacks. Você pode entregar a jornada por link ou abrir o cadastro dentro do seu site ou app.
 
 ## Instalação
 
@@ -15,7 +15,7 @@ dependencyResolutionManagement {
   repositories {
     mavenCentral()
     maven {
-      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.2.0/maven/")
+      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.0/maven/")
       content { includeModule("br.com.payzu", "payzu-onboarding") }
     }
   }
@@ -26,7 +26,7 @@ Em `build.gradle.kts`, adicione o SDK.
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:payzu-onboarding:0.2.0")
+  implementation("br.com.payzu:payzu-onboarding:0.3.0")
 }
 ```
 
@@ -38,7 +38,7 @@ No `pom.xml`, inclua o repositório e a dependência em `<project>`. Se já houv
 <repositories>
   <repository>
     <id>payzu-onboarding</id>
-    <url>https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.2.0/maven/</url>
+    <url>https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.0/maven/</url>
     <snapshots><enabled>false</enabled></snapshots>
   </repository>
 </repositories>
@@ -47,7 +47,7 @@ No `pom.xml`, inclua o repositório e a dependência em `<project>`. Se já houv
   <dependency>
     <groupId>br.com.payzu</groupId>
     <artifactId>payzu-onboarding</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
   </dependency>
 </dependencies>
 ```
@@ -119,10 +119,11 @@ A lista começa pelas propostas mais recentes. Para filtrar, passe um ou mais st
 
 Os modelos Java usam `UNKNOWN_DEFAULT_OPEN_API` quando a API devolve um valor de enum que o SDK ainda não conhece.
 
-| Recurso       | Métodos                                                            |
-| ------------- | ------------------------------------------------------------------ |
-| `proposals()` | `create`, `list`, `get`, `journey`, `files`, `issueLink`, `cancel` |
-| `settings()`  | `embed`, `updateEmbed`                                             |
+| Recurso                 | Métodos                                                            |
+| ----------------------- | ------------------------------------------------------------------ |
+| `proposals()`           | `create`, `list`, `get`, `journey`, `files`, `issueLink`, `cancel` |
+| `faceAuthentications()` | `create`, `list`, `get`                                            |
+| `settings()`            | `embed`, `updateEmbed`, `domain`, `updateDomain`, `deleteDomain`   |
 
 ## Jornada embutida
 
@@ -155,6 +156,45 @@ ProposalCreated embedded =
 ```
 
 Na página, informe em `embed.origin` uma origem de `allowedOrigins`. No app, use `host: app` e, se quiser receber o retorno, escolha uma `embed.returnUrl` de `returnUrls`. Para trocar o destino, emita um novo link com `issueLink(id, new IssueLinkRequest().embed(...))`. O anterior deixa de abrir. Entregue a nova `embedUrl` ao [SDK da página ou do app](https://docs.payzu.com.br/sdks/onboarding).
+
+## Autenticação facial
+
+Confira pela face a identidade de quem já é seu cliente, sem criar proposta. A credencial precisa do escopo `face:write` para iniciar e de `face:read` para consultar.
+
+```java
+FaceAuthenticationCreated face =
+    api.faceAuthentications()
+        .create(
+            new CreateFaceAuthenticationRequest()
+                .externalId("login:8842")
+                .taxId("52998224725")
+                .embed(new FaceAuthenticationEmbed().origin("https://app.suaempresa.com.br")));
+String link = face.getCaptureUrl().toString();
+```
+
+Entregue a `capture_url` pela sessão autenticada do cliente e mantenha o link fora de logs. Ele vale até `expires_at`. Na página, abra com `mountFaceVerification`, de `@payzu/onboarding-web`. No app, com `FaceVerificationView`, dos SDKs de React Native, iOS e Android.
+
+| Onde a captura abre               | O que enviar                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Por link, no navegador do cliente | Nada em `embed`.                                                                                             |
+| Dentro do seu app                 | `embed.host` igual a `app` e, para mostrar **Voltar ao app**, `embed.return_url` cadastrada em `returnUrls`. |
+| Dentro da sua página              | `embed.origin` com uma origem cadastrada em `allowedOrigins`.                                                |
+
+- Escolha um `external_id` por tentativa. Enquanto ela está aberta, repetir o mesmo corpo devolve uma `capture_url` nova, e a anterior deixa de abrir. Mudar os dados ou repetir uma tentativa encerrada gera `409 face_authentication_conflict`.
+- Com `company_tax_id`, a tentativa só é aprovada se a pessoa for sócia ou administradora da empresa.
+- O resultado chega no callback `face_authentication.updated`, que traz `face_authentication` no lugar de `proposal`. Você também pode consultar com `api.faceAuthentications().get(face.getId())`. O `status` termina em `approved`, `rejected`, `expired` ou `canceled`. A tela fechada, por si só, não confirma a aprovação.
+
+## Domínio próprio
+
+Os links da abertura de conta e da autenticação facial podem sair no endereço da sua empresa. Peça um subdomínio seu com uma conta autorizada para `settings:write` e crie no DNS o CNAME que a resposta traz, sem proxy nem CDN na frente.
+
+```java
+DomainSettings settings =
+    api.settings().updateDomain(new UpdateTenantDomainRequest().host("conta.suaempresa.com.br"));
+var record = settings.getPending().getRecord(); // getType(), getName() e getValue()
+```
+
+O serviço confere o registro, emite o certificado e passa a gerar os links nesse domínio. Você não muda nada na criação, na página nem no app. Até lá, os links saem no endereço em uso. `api.settings().domain()` mostra o domínio ativo, o que está em ativação e, em `pending.problem`, o que falta. Mantenha o CNAME enquanto houver link enviado. Para voltar ao endereço padrão, use `api.settings().deleteDomain()`.
 
 ## Autenticação
 

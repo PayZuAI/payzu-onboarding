@@ -210,8 +210,12 @@ const Overlay = ({ loading, error, retry, messages, renderLoading, renderError }
   );
 };
 
+interface AccountOpeningPageProps extends AccountOpeningViewProps {
+  isEphemeral?: boolean;
+}
+
 // One page of the journey: its nonce, its attempts and its timeout live as long as this instance does.
-const AccountOpeningPage = forwardRef<AccountOpeningViewHandle, AccountOpeningViewProps>((props, ref) => {
+export const AccountOpeningPage = forwardRef<AccountOpeningViewHandle, AccountOpeningPageProps>((props, ref) => {
   const [nonce] = useState(createNonce);
   const onEvent = useLatest(props.onEvent);
   const onReturn = useLatest(props.onReturn);
@@ -223,13 +227,14 @@ const AccountOpeningPage = forwardRef<AccountOpeningViewHandle, AccountOpeningVi
       webViewPropsOf({
         url: props.url,
         nonce,
+        isEphemeral: props.isEphemeral ?? false,
         onEvent: (event) => onEvent.current?.(event),
         onReturn: (hint) => onReturn.current?.(hint),
         openExternal: (url) => {
           Linking.openURL(url).catch(() => undefined);
         },
       }),
-    [props.url, nonce, onEvent, onReturn],
+    [props.url, props.isEphemeral, nonce, onEvent, onReturn],
   );
   return (
     <View style={[styles.root, props.style]} testID={props.testID}>

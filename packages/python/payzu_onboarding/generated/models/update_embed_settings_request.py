@@ -28,10 +28,9 @@ class UpdateEmbedSettingsRequest(BaseModel):
     """
     UpdateEmbedSettingsRequest
     """ # noqa: E501
-    base_url: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=253)]] = Field(default=None, description="Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.", alias="baseUrl")
     allowed_origins: Optional[Annotated[List[Annotated[str, Field(min_length=1, strict=True, max_length=253)]], Field(max_length=50)]] = Field(default=None, description="Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida, até 50; sem o campo, nenhuma.", alias="allowedOrigins")
     return_urls: Optional[Annotated[List[Annotated[str, Field(min_length=1, strict=True, max_length=2048)]], Field(max_length=50)]] = Field(default=None, description="URLs para as quais um app pode ser devolvido ao fim da jornada embutida, até 50; cada uma vale também para os caminhos abaixo dela. Sem o campo, nenhuma.", alias="returnUrls")
-    __properties: ClassVar[List[str]] = ["baseUrl", "allowedOrigins", "returnUrls"]
+    __properties: ClassVar[List[str]] = ["allowedOrigins", "returnUrls"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -84,7 +83,6 @@ class UpdateEmbedSettingsRequest(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "baseUrl": obj.get("baseUrl"),
             "allowedOrigins": obj.get("allowedOrigins"),
             "returnUrls": obj.get("returnUrls")
         })

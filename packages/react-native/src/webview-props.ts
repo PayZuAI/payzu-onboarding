@@ -14,6 +14,9 @@ export interface WebViewPropsOptions {
   // Opens a link outside the WebView (the system browser). `Linking.openURL` in the component.
   openExternal: (url: string) => void;
   nonce?: string;
+  // Nothing the page stores outlives the WebView, as the face verification asks. On Android the cookies and the cache
+  // are the app's: opening clears them.
+  isEphemeral?: boolean;
 }
 
 // What the journey needs from `react-native-webview`, as plain props: media inline, camera granted to the page's
@@ -40,11 +43,11 @@ export const assertAppEmbedUrl = (url: string) => {
     parsed.searchParams.get('h') !== 'app' ||
     !parsed.searchParams.get('s')
   ) {
-    throw new Error('Este embedUrl não é de app: crie a proposta (ou emita o link) com embed.host = "app".');
+    throw new Error('Este link não é de app: peça-o à API com embed.host = "app".');
   }
   const isSecure = parsed.protocol === 'https:' || (parsed.protocol === 'http:' && LOCAL_HOSTS.has(parsed.hostname));
   if (!isSecure) {
-    throw new Error('O embedUrl usa HTTPS (HTTP só em localhost).');
+    throw new Error('O link usa HTTPS (HTTP só em localhost).');
   }
   const returnUrl = parsed.searchParams.get('ret');
   if (returnUrl !== null && !isSafeReturn(returnUrl)) {
@@ -95,5 +98,6 @@ export const webViewPropsOf = (options: WebViewPropsOptions): WebViewProps => {
     sharedCookiesEnabled: false,
     textZoom: 100,
     webviewDebuggingEnabled: false,
+    ...(options.isEphemeral ? { incognito: true, cacheEnabled: false } : {}),
   };
 };

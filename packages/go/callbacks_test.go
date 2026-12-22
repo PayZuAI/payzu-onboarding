@@ -49,6 +49,31 @@ func TestAceitaAEntregaAssinadaEDevolveOEventoNoTipoDele(t *testing.T) {
 	}
 }
 
+func TestAceitaOResultadoDaAutenticacaoFacialQueNaoTemProposta(t *testing.T) {
+	updated := map[string]any{
+		"id": "cb_2", "event": "face_authentication.updated", "occurredAt": "2026-10-09T11:59:58.000Z", "attempt": 1,
+		"face_authentication": faceAnswer, "data": map[string]any{"status": "approved", "rejection_reason": nil},
+	}
+	body, _ := json.Marshal(updated)
+	envelope, err := VerifyCallback(signedHeader(body, callbackNow), body, callbackSecret,
+		VerifyOptions{Now: func() time.Time { return callbackNow }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	event := envelope.CallbackFaceAuthenticationUpdated
+	if event == nil || event.FaceAuthentication.ExternalId != "login-1" || event.Data.Status != "approved" {
+		t.Fatalf("evento: %+v", envelope)
+	}
+	withProposal := maps.Clone(updated)
+	delete(withProposal, "face_authentication")
+	withProposal["proposal"] = summary
+	raw, _ := json.Marshal(withProposal)
+	var refusal *Error
+	if err := verify(raw, signedHeader(raw, callbackNow)); !errors.As(err, &refusal) || refusal.Kind != KindInvalidRequest {
+		t.Fatalf("esperava invalid_request, veio %v", err)
+	}
+}
+
 func TestRecusaAssinaturaTimestampECorpoForaDoFormato(t *testing.T) {
 	body, _ := json.Marshal(decidedBody())
 	wrong := signedHeader(body, callbackNow)

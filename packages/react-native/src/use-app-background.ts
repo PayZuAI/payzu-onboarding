@@ -1,0 +1,25 @@
+import { useEffect } from 'react';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
+import { useLatest } from './use-latest.js';
+
+// Android reports every pause as `background`, the camera dialog the capture itself opens included. Without the camera
+// there is no capture under way, so the pause only counts once it was granted.
+const hasLeft = async (): Promise<boolean> =>
+  Platform.OS !== 'android' || PermissionsAndroid.check('android.permission.CAMERA');
+
+// Runs when the app goes to the background. iOS tells a system alert apart, as `inactive`, which is not leaving.
+export const useAppBackground = (onBackground: () => void): void => {
+  const handler = useLatest(onBackground);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'background') return;
+      hasLeft().then(
+        (left) => {
+          if (left) handler.current();
+        },
+        () => undefined,
+      );
+    });
+    return () => subscription.remove();
+  }, [handler]);
+};

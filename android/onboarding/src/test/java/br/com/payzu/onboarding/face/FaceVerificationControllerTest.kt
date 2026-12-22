@@ -6,6 +6,9 @@ import br.com.payzu.onboarding.bridge.BridgeMessageParser
 import br.com.payzu.onboarding.bridge.ClosedReason
 import br.com.payzu.onboarding.bridge.DecisionStatus
 import br.com.payzu.onboarding.navigation.EmbedUrl
+import br.com.payzu.onboarding.navigation.NavigationPolicy
+import br.com.payzu.onboarding.navigation.NavigationRequest
+import br.com.payzu.onboarding.navigation.NavigationVerdict
 import br.com.payzu.onboarding.navigation.ReturnHint
 import br.com.payzu.onboarding.session.AccountOpeningException
 import br.com.payzu.onboarding.web.CapturePermission
@@ -49,6 +52,22 @@ class FaceVerificationControllerTest {
       listOf("https://abertura.example/api/journey/face-authentications/tok_1/actions/cancel"),
       posted,
     )
+  }
+
+  @Test
+  fun aberturaEFacialNoDominioDoClienteSemListaDeHost() {
+    for (origin in listOf("https://conta.loja.exemplo", "https://verificacao.cliente.com.br")) {
+      val embed = EmbedUrl.parse("$origin/embed/tok_1?h=app&s=assinatura")
+      assertEquals(origin, embed.origin)
+      assertEquals(
+        NavigationVerdict.ALLOW,
+        NavigationPolicy(embed, null).verdict(NavigationRequest("$origin/tok_1", isTopFrame = true)),
+      )
+      assertEquals(
+        "$origin/api/journey/face-authentications/tok_1/actions/cancel",
+        FaceVerificationCancelClient.cancelUrl(embed),
+      )
+    }
   }
 
   @Test

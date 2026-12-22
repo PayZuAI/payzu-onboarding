@@ -32,6 +32,26 @@ RSpec.describe PayZu::Onboarding::AccountOpening do
     [proposals, journey, files].each { |stub| expect(stub).to have_been_requested }
   end
 
+  it 'autenticação facial: cria embutida, lista com filtros e consulta por id' do
+    capture_url = 'https://verificacao.cliente.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=y'
+    request = { external_id: 'login-1', tax_id: '52998224725', embed: { host: 'app', return_url: 'meuapp://face' } }
+    base = "#{Fixtures::BASE_URL}/v1/face/authentications"
+    creation = stub_request(:post, base).with(body: request, headers: { 'Authorization' => 'Bearer api-token' })
+                                        .to_return(Fixtures.json(201, { id: 'face_1', external_id: 'login-1',
+                                                                        status: 'pending', capture_url: capture_url,
+                                                                        expires_at: '2026-12-16T14:15:00.000Z' }))
+    listing = stub_request(:get, base)
+              .with(query: { status: 'approved', created_from: '2026-12-16T00:00:00-03:00', limit: 10 })
+              .to_return(Fixtures.json(200, { items: [], next_cursor: 'c_2' }))
+    reading = stub_request(:get, "#{base}/face_1").to_return(Fixtures.json(200, Fixtures.face))
+    faces = client.face_authentications
+    expect(faces.create(request).capture_url).to eq(capture_url)
+    page = faces.list(status: 'approved', created_from: Time.new(2026, 12, 16, 0, 0, 0, '-03:00'), limit: 10)
+    expect(page.next_cursor).to eq('c_2')
+    expect(faces.get('face_1')).to have_attributes(external_id: 'login-1', status: 'approved', tax_id: '52998224725')
+    [creation, listing, reading].each { |stub| expect(stub).to have_been_requested }
+  end
+
   it 'consulta por id ou clientCode em GET' do
     { { id: 'prop/1' } => { 'id' => 'prop/1' },
       { client_code: 'erp:1' } => { 'clientCode' => 'erp:1' } }.each do |lookup, query|
@@ -86,6 +106,23 @@ RSpec.describe PayZu::Onboarding::AccountOpening do
     expect(proposal.embed_url).to be_nil
     expect(proposal.delivery).to eq('LINK')
     expect(created).to have_been_requested
+  end
+
+  it 'domínio próprio: pede, lê e remove' do
+    url = "#{Fixtures::BASE_URL}/v1/settings/domain"
+    domain = { active: nil, pending: { host: 'conta.loja.exemplo', status: 'pending_dns', problem: 'cname_not_found',
+                                       record: { type: 'CNAME', name: 'conta.loja.exemplo',
+                                                 value: '4f1c.dominios.exemplo' },
+                                       requested_at: '2026-12-22T14:00:00.000Z', last_checked_at: nil } }
+    asked = stub_request(:put, url).with(body: { host: 'conta.loja.exemplo' }).to_return(Fixtures.json(200, domain))
+    read = stub_request(:get, url).to_return(Fixtures.json(200, domain))
+    removed = stub_request(:delete, url).to_return(status: 204)
+    client.settings.update_domain(host: 'conta.loja.exemplo')
+    settings = client.settings.domain
+    expect(settings.active).to be_nil
+    expect(settings.pending.record.value).to eq('4f1c.dominios.exemplo')
+    expect(client.settings.delete_domain).to be_nil
+    [asked, read, removed].each { |stub| expect(stub).to have_been_requested }
   end
 
   it 'jornada embutida: cadastro, criação só com embed e link novo para o app' do

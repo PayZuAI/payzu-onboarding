@@ -99,6 +99,46 @@ describe('AccountOpening', () => {
     );
   });
 
+  it('autenticação facial: cria embutida, lista com filtros e consulta por id, no snake_case das rotas', async () => {
+    const created = {
+      id: 'face_1',
+      external_id: 'login-1',
+      status: 'pending',
+      capture_url: 'https://verificacao.cliente.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=y',
+      expires_at: '2026-12-16T14:15:00.000Z',
+    };
+    const stub = apiStub((call) => {
+      if (call.method === 'POST') return json(201, created);
+      return json(
+        200,
+        call.url.includes('?') ? { items: [], next_cursor: null } : { id: 'face/1', status: 'approved' },
+      );
+    });
+    const client = clientOf(stub);
+    const input = {
+      external_id: 'login-1',
+      tax_id: '52998224725',
+      embed: { host: 'app', return_url: 'meuapp://face' },
+    };
+    assert.deepEqual(await client.faceAuthentications.create(input), created);
+    const page = await client.faceAuthentications.list({
+      status: 'approved',
+      created_from: '2026-12-16T00:00:00-03:00',
+      limit: 10,
+    });
+    assert.equal(page.next_cursor, null);
+    assert.equal((await client.faceAuthentications.get('face/1')).status, 'approved');
+    assert.deepEqual(JSON.parse(stub.calls[0].body), input);
+    assert.deepEqual(
+      stub.calls.map((call) => `${call.method} ${call.url}`),
+      [
+        `POST ${BASE}/v1/face/authentications`,
+        `GET ${BASE}/v1/face/authentications?status=approved&created_from=2026-12-16T00%3A00%3A00-03%3A00&limit=10`,
+        `GET ${BASE}/v1/face/authentications/face%2F1`,
+      ],
+    );
+  });
+
   it('mantém get(id) da versão 0.1.0 e envia o identificador só na query da nova rota', async () => {
     const stub = apiStub(() => json(200, { id: 'prop/1', status: 'APPROVED' }));
     const client = clientOf(stub);
@@ -188,6 +228,32 @@ describe('AccountOpening', () => {
     assert.equal(stub.calls[0].method, 'PUT');
     assert.equal(stub.calls[0].url, `${BASE}/v1/settings/embed`);
     assert.deepEqual(JSON.parse(stub.calls[0].body), saved);
+  });
+
+  it('domínio próprio: pede, lê e remove, sem corpo na remoção', async () => {
+    const requested = {
+      active: null,
+      pending: {
+        host: 'conta.loja.exemplo',
+        status: 'pending_dns',
+        problem: 'cname_not_found',
+        record: { type: 'CNAME', name: 'conta.loja.exemplo', value: '4f1c.dominios.exemplo' },
+        requested_at: '2026-12-22T14:00:00.000Z',
+        last_checked_at: null,
+      },
+    };
+    const stub = apiStub((call) =>
+      call.method === 'DELETE' ? new Response(null, { status: 204 }) : json(200, requested),
+    );
+    const { settings } = clientOf(stub);
+    assert.deepEqual(await settings.updateDomain({ host: 'conta.loja.exemplo' }), requested);
+    assert.equal((await settings.domain()).pending.record.value, '4f1c.dominios.exemplo');
+    assert.equal(await settings.deleteDomain(), undefined);
+    assert.deepEqual(
+      stub.calls.map((call) => `${call.method} ${call.url}`),
+      ['PUT', 'GET', 'DELETE'].map((method) => `${method} ${BASE}/v1/settings/domain`),
+    );
+    assert.deepEqual(JSON.parse(stub.calls[0].body), { host: 'conta.loja.exemplo' });
   });
 
   it('transforma Problem Details em erro tipado com código, status e requestId', async () => {

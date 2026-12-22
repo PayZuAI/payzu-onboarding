@@ -32,6 +32,23 @@ abstract class Resource
      */
     protected function call(string $type, \Closure $operation): object
     {
+        [$data, $status] = $this->send($operation);
+        if (!$data instanceof $type || ($data instanceof ModelInterface && Contract::problemsOf($data) !== [])) {
+            throw new AccountOpeningException('A resposta da API está fora do contrato.', ErrorKind::Api, $status);
+        }
+
+        return $data;
+    }
+
+    /**
+     * A chamada e as recusas dela, sem olhar o corpo: é o que basta à operação que responde 204.
+     *
+     * @param \Closure(): mixed $operation
+     *
+     * @return array{mixed, int}
+     */
+    protected function send(\Closure $operation): array
+    {
         $this->config->setAccessToken(($this->token)());
         try {
             $result = $operation();
@@ -52,11 +69,8 @@ abstract class Resource
         if (!is_int($status) || $status < 200 || $status > 299) {
             throw AccountOpeningException::fromProblem(is_int($status) ? $status : 0, self::jsonOf($data));
         }
-        if (!$data instanceof $type || ($data instanceof ModelInterface && Contract::problemsOf($data) !== [])) {
-            throw new AccountOpeningException('A resposta da API está fora do contrato.', ErrorKind::Api, $status);
-        }
 
-        return $data;
+        return [$data, $status];
     }
 
     /**

@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "br.com.payzu",
+    "module": "onboarding",
+    "version": "0.3.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.10.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "onboarding-0.3.0.aar",
+          "url": "onboarding-0.3.0.aar",
+          "size": 170139,
+          "sha512": "1cfbd0a847c94ffb8616c033b8cdaf5489f116dc1c41a9b6b1dd90cec33014e84f6107e9faf6ce319ed9b962815d768cb8e0272478737343e78edcfa211a0142",
+          "sha256": "63bed93612eb4c308a80d121ebfe3d840c4a445e9e3bb639826392605edfb316",
+          "sha1": "2cfbdf1d0c8e05afd2f269ec340b3ea58bbe47ce",
+          "md5": "a110fbf66e039a1842aca82bea7d79cd"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.webkit",
+          "module": "webkit",
+          "version": {
+            "requires": "1.14.0"
+          }
+        },
+        {
+          "group": "androidx.core",
+          "module": "core-ktx",
+          "version": {
+            "requires": "1.17.0"
+          }
+        },
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.9.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.10.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "onboarding-0.3.0.aar",
+          "url": "onboarding-0.3.0.aar",
+          "size": 170139,
+          "sha512": "1cfbd0a847c94ffb8616c033b8cdaf5489f116dc1c41a9b6b1dd90cec33014e84f6107e9faf6ce319ed9b962815d768cb8e0272478737343e78edcfa211a0142",
+          "sha256": "63bed93612eb4c308a80d121ebfe3d840c4a445e9e3bb639826392605edfb316",
+          "sha1": "2cfbdf1d0c8e05afd2f269ec340b3ea58bbe47ce",
+          "md5": "a110fbf66e039a1842aca82bea7d79cd"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "onboarding-0.3.0-sources.jar",
+          "url": "onboarding-0.3.0-sources.jar",
+          "size": 37601,
+          "sha512": "b0d5be5189f0c09446eb7ecc4b0ba2ce7b976c4445b65e5cdf9dc70f678a565065f33cf9a828a9da704fe4962642aa3cfc02bff9f572e73e17a8fdef3837c3ea",
+          "sha256": "3b4ab91acc0eed876d7889b8bbdced70a8abdec25ca6bb0a04e96ba23d8e21d1",
+          "sha1": "32f1bf59dbfa2fc71a8264949c857bcf2ffe0a7e",
+          "md5": "595c9c1c4809d9802fcf8979f99c8aaf"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "onboarding-0.3.0-javadoc.jar",
+          "url": "onboarding-0.3.0-javadoc.jar",
+          "size": 766385,
+          "sha512": "0da6ef1b44ab97e5e4dc366a656829036b2b8a4443d58777a374bc441877648bdc4e815039406435de86cf1c8ad600889e1247b278f578bdd37de36a15346b29",
+          "sha256": "5febd0ba5502cc32fb9114a8f895105e6fa9d5d4aea3aa90a791cef65cdf8606",
+          "sha1": "f1d37ea73536137255a377ae0e773fd8da41087d",
+          "md5": "49c635bcba9589bad9761e4886c11a62"
+        }
+      ]
+    }
+  ]
+}

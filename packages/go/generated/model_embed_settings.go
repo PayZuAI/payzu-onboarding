@@ -22,8 +22,6 @@ var _ MappedNullable = &EmbedSettings{}
 
 // EmbedSettings struct for EmbedSettings
 type EmbedSettings struct {
-	// Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.
-	BaseUrl *string `json:"baseUrl,omitempty"`
 	// Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida.
 	AllowedOrigins []string `json:"allowedOrigins"`
 	// URLs para as quais um app pode ser devolvido ao fim da jornada embutida; vale por prefixo de caminho.
@@ -49,38 +47,6 @@ func NewEmbedSettings(allowedOrigins []string, returnUrls []string) *EmbedSettin
 func NewEmbedSettingsWithDefaults() *EmbedSettings {
 	this := EmbedSettings{}
 	return &this
-}
-
-// GetBaseUrl returns the BaseUrl field value if set, zero value otherwise.
-func (o *EmbedSettings) GetBaseUrl() string {
-	if o == nil || IsNil(o.BaseUrl) {
-		var ret string
-		return ret
-	}
-	return *o.BaseUrl
-}
-
-// GetBaseUrlOk returns a tuple with the BaseUrl field value if set, nil otherwise
-// and a boolean to check if the value has been set.
-func (o *EmbedSettings) GetBaseUrlOk() (*string, bool) {
-	if o == nil || IsNil(o.BaseUrl) {
-		return nil, false
-	}
-	return o.BaseUrl, true
-}
-
-// HasBaseUrl returns a boolean if a field has been set.
-func (o *EmbedSettings) HasBaseUrl() bool {
-	if o != nil && !IsNil(o.BaseUrl) {
-		return true
-	}
-
-	return false
-}
-
-// SetBaseUrl gets a reference to the given string and assigns it to the BaseUrl field.
-func (o *EmbedSettings) SetBaseUrl(v string) {
-	o.BaseUrl = &v
 }
 
 // GetAllowedOrigins returns the AllowedOrigins field value
@@ -141,9 +107,6 @@ func (o EmbedSettings) MarshalJSON() ([]byte, error) {
 
 func (o EmbedSettings) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
-	if !IsNil(o.BaseUrl) {
-		toSerialize["baseUrl"] = o.BaseUrl
-	}
 	toSerialize["allowedOrigins"] = o.AllowedOrigins
 	toSerialize["returnUrls"] = o.ReturnUrls
 	return toSerialize, nil

@@ -5,8 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.com.payzu.onboarding.generated.api.ProposalsApi;
+import br.com.payzu.onboarding.generated.model.CreateFaceAuthenticationRequest;
 import br.com.payzu.onboarding.generated.model.CreateProposalRequest;
+import br.com.payzu.onboarding.generated.model.DomainSettings;
 import br.com.payzu.onboarding.generated.model.EmbedSettings;
+import br.com.payzu.onboarding.generated.model.FaceAuthentication;
+import br.com.payzu.onboarding.generated.model.FaceAuthenticationCreated;
+import br.com.payzu.onboarding.generated.model.FaceAuthenticationEmbed;
 import br.com.payzu.onboarding.generated.model.IssueLinkRequest;
 import br.com.payzu.onboarding.generated.model.ProposalActionRequest;
 import br.com.payzu.onboarding.generated.model.ProposalCreated;
@@ -15,7 +20,9 @@ import br.com.payzu.onboarding.generated.model.ProposalEmbed;
 import br.com.payzu.onboarding.generated.model.ProposalLinkIssued;
 import br.com.payzu.onboarding.generated.model.ProposalPage;
 import br.com.payzu.onboarding.generated.model.UpdateEmbedSettingsRequest;
+import br.com.payzu.onboarding.generated.model.UpdateTenantDomainRequest;
 import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,6 +86,64 @@ class AccountOpeningTest {
   }
 
   @Test
+  void autenticacaoFacialCriaListaComFiltrosEConsultaPorId() throws Exception {
+    URI captureUrl =
+        URI.create("https://verificacao.cliente.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=y");
+    Map<String, Object> created =
+        Map.of(
+            "id", "face_1",
+            "external_id", "login-1",
+            "status", "pending",
+            "capture_url", captureUrl.toString(),
+            "expires_at", "2026-12-16T14:15:00.000Z");
+    try (FakeApi api =
+        new FakeApi(
+            call -> {
+              if (call.method.equals("POST")) return new FakeApi.Answer(201, created);
+              if (call.path.contains("?"))
+                return new FakeApi.Answer(200, Map.of("items", List.of(), "next_cursor", "c2"));
+              return new FakeApi.Answer(200, FakeApi.face());
+            })) {
+      FaceAuthenticationsResource faces = staticClient(api).faceAuthentications();
+      FaceAuthenticationCreated answer =
+          faces.create(
+              new CreateFaceAuthenticationRequest()
+                  .externalId("login-1")
+                  .taxId("52998224725")
+                  .embed(
+                      new FaceAuthenticationEmbed()
+                          .host(FaceAuthenticationEmbed.HostEnum.APP)
+                          .returnUrl("meuapp://face")));
+      faces.list(
+          new FaceAuthenticationsResource.ListQuery()
+              .status("approved")
+              .createdFrom(OffsetDateTime.parse("2026-12-16T00:00:00-03:00"))
+              .limit(10));
+      FaceAuthentication face = faces.get("face_1");
+      assertEquals(captureUrl, answer.getCaptureUrl());
+      assertEquals("login-1", face.getExternalId());
+      assertEquals("52998224725", face.getTaxId());
+      assertEquals(
+          Map.of(
+              "external_id",
+              "login-1",
+              "tax_id",
+              "52998224725",
+              "embed",
+              Map.of("host", "app", "return_url", "meuapp://face")),
+          api.calls.get(0).body);
+      assertEquals(
+          List.of(
+              "POST /v1/face/authentications",
+              "GET /v1/face/authentications?status=approved&created_from=2026-12-16T00%3A00%3A00-03%3A00&limit=10",
+              "GET /v1/face/authentications/face_1"),
+          api.calls.stream()
+              .map(call -> call.method + " " + call.path)
+              .collect(java.util.stream.Collectors.toList()));
+    }
+  }
+
+  @Test
   void documentoSemPropostaNaoDisparaOutraConsulta() throws Exception {
     try (FakeApi api =
         new FakeApi(
@@ -116,6 +181,30 @@ class AccountOpeningTest {
       assertTrue(
           Arrays.stream(ProposalsResource.class.getMethods())
               .noneMatch(method -> method.getName().equals("search")));
+    }
+  }
+
+  @Test
+  void dominioProprioPedeLeERemove() throws Exception {
+    try (FakeApi api =
+        new FakeApi(
+            call ->
+                call.method.equals("DELETE")
+                    ? new FakeApi.Answer(204, null)
+                    : new FakeApi.Answer(200, FakeApi.domain()))) {
+      SettingsResource settings = staticClient(api).settings();
+      settings.updateDomain(new UpdateTenantDomainRequest().host("conta.loja.exemplo"));
+      DomainSettings read = settings.domain();
+      settings.deleteDomain();
+      assertEquals(null, read.getActive());
+      assertEquals("4f1c.dominios.exemplo", read.getPending().getRecord().getValue());
+      assertEquals(
+          List.of(
+              "PUT /v1/settings/domain", "GET /v1/settings/domain", "DELETE /v1/settings/domain"),
+          api.calls.stream()
+              .map(call -> call.method + " " + call.path)
+              .collect(java.util.stream.Collectors.toList()));
+      assertEquals(Map.of("host", "conta.loja.exemplo"), api.calls.get(0).body);
     }
   }
 

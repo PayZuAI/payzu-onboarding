@@ -15,10 +15,11 @@
 """  # noqa: E501
 
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 # Define package exports
 __all__ = [
+    "FaceAuthenticationsApi",
     "OAuthApi",
     "ProposalsApi",
     "TenantSettingsApi",
@@ -36,6 +37,8 @@ __all__ = [
     "CallbackAccountOpeningDeliveredDataAccount",
     "CallbackAccountOpeningDeliveredDataHolder",
     "CallbackEnvelope",
+    "CallbackFaceAuthenticationUpdated",
+    "CallbackFaceAuthenticationUpdatedData",
     "CallbackProposalClosed",
     "CallbackProposalClosedData",
     "CallbackProposalDecided",
@@ -47,6 +50,7 @@ __all__ = [
     "CallbackProposalWaitingData",
     "CallbackProposalWaitingDataData",
     "CallbackProposalWaitingDataDataReasonsInner",
+    "CreateFaceAuthenticationRequest",
     "CreateProposalRequest",
     "CreateProposalRequestPrefill",
     "CreateProposalRequestPrefillAddress",
@@ -56,7 +60,16 @@ __all__ = [
     "CreateProposalRequestPrefillMembersMembersInner",
     "CreateProposalRequestPrefillPersonalData",
     "CreateProposalRequestPrefillTerms",
+    "DomainSettings",
+    "DomainSettingsActive",
+    "DomainSettingsPending",
+    "DomainSettingsPendingRecord",
     "EmbedSettings",
+    "FaceAuthentication",
+    "FaceAuthenticationCreated",
+    "FaceAuthenticationEmbed",
+    "FaceAuthenticationPage",
+    "FaceAuthenticationPageItemsInner",
     "IssueLinkRequest",
     "Jwks",
     "JwksKeysInner",
@@ -83,9 +96,11 @@ __all__ = [
     "ProposalSummary",
     "TokenExchangeRequest",
     "UpdateEmbedSettingsRequest",
+    "UpdateTenantDomainRequest",
 ]
 
 # import apis into sdk package
+from payzu_onboarding.generated.api.face_authentications_api import FaceAuthenticationsApi as FaceAuthenticationsApi
 from payzu_onboarding.generated.api.o_auth_api import OAuthApi as OAuthApi
 from payzu_onboarding.generated.api.proposals_api import ProposalsApi as ProposalsApi
 from payzu_onboarding.generated.api.tenant_settings_api import TenantSettingsApi as TenantSettingsApi
@@ -107,6 +122,8 @@ from payzu_onboarding.generated.models.callback_account_opening_delivered_data i
 from payzu_onboarding.generated.models.callback_account_opening_delivered_data_account import CallbackAccountOpeningDeliveredDataAccount as CallbackAccountOpeningDeliveredDataAccount
 from payzu_onboarding.generated.models.callback_account_opening_delivered_data_holder import CallbackAccountOpeningDeliveredDataHolder as CallbackAccountOpeningDeliveredDataHolder
 from payzu_onboarding.generated.models.callback_envelope import CallbackEnvelope as CallbackEnvelope
+from payzu_onboarding.generated.models.callback_face_authentication_updated import CallbackFaceAuthenticationUpdated as CallbackFaceAuthenticationUpdated
+from payzu_onboarding.generated.models.callback_face_authentication_updated_data import CallbackFaceAuthenticationUpdatedData as CallbackFaceAuthenticationUpdatedData
 from payzu_onboarding.generated.models.callback_proposal_closed import CallbackProposalClosed as CallbackProposalClosed
 from payzu_onboarding.generated.models.callback_proposal_closed_data import CallbackProposalClosedData as CallbackProposalClosedData
 from payzu_onboarding.generated.models.callback_proposal_decided import CallbackProposalDecided as CallbackProposalDecided
@@ -118,6 +135,7 @@ from payzu_onboarding.generated.models.callback_proposal_submitted_data import C
 from payzu_onboarding.generated.models.callback_proposal_waiting_data import CallbackProposalWaitingData as CallbackProposalWaitingData
 from payzu_onboarding.generated.models.callback_proposal_waiting_data_data import CallbackProposalWaitingDataData as CallbackProposalWaitingDataData
 from payzu_onboarding.generated.models.callback_proposal_waiting_data_data_reasons_inner import CallbackProposalWaitingDataDataReasonsInner as CallbackProposalWaitingDataDataReasonsInner
+from payzu_onboarding.generated.models.create_face_authentication_request import CreateFaceAuthenticationRequest as CreateFaceAuthenticationRequest
 from payzu_onboarding.generated.models.create_proposal_request import CreateProposalRequest as CreateProposalRequest
 from payzu_onboarding.generated.models.create_proposal_request_prefill import CreateProposalRequestPrefill as CreateProposalRequestPrefill
 from payzu_onboarding.generated.models.create_proposal_request_prefill_address import CreateProposalRequestPrefillAddress as CreateProposalRequestPrefillAddress
@@ -127,7 +145,16 @@ from payzu_onboarding.generated.models.create_proposal_request_prefill_members i
 from payzu_onboarding.generated.models.create_proposal_request_prefill_members_members_inner import CreateProposalRequestPrefillMembersMembersInner as CreateProposalRequestPrefillMembersMembersInner
 from payzu_onboarding.generated.models.create_proposal_request_prefill_personal_data import CreateProposalRequestPrefillPersonalData as CreateProposalRequestPrefillPersonalData
 from payzu_onboarding.generated.models.create_proposal_request_prefill_terms import CreateProposalRequestPrefillTerms as CreateProposalRequestPrefillTerms
+from payzu_onboarding.generated.models.domain_settings import DomainSettings as DomainSettings
+from payzu_onboarding.generated.models.domain_settings_active import DomainSettingsActive as DomainSettingsActive
+from payzu_onboarding.generated.models.domain_settings_pending import DomainSettingsPending as DomainSettingsPending
+from payzu_onboarding.generated.models.domain_settings_pending_record import DomainSettingsPendingRecord as DomainSettingsPendingRecord
 from payzu_onboarding.generated.models.embed_settings import EmbedSettings as EmbedSettings
+from payzu_onboarding.generated.models.face_authentication import FaceAuthentication as FaceAuthentication
+from payzu_onboarding.generated.models.face_authentication_created import FaceAuthenticationCreated as FaceAuthenticationCreated
+from payzu_onboarding.generated.models.face_authentication_embed import FaceAuthenticationEmbed as FaceAuthenticationEmbed
+from payzu_onboarding.generated.models.face_authentication_page import FaceAuthenticationPage as FaceAuthenticationPage
+from payzu_onboarding.generated.models.face_authentication_page_items_inner import FaceAuthenticationPageItemsInner as FaceAuthenticationPageItemsInner
 from payzu_onboarding.generated.models.issue_link_request import IssueLinkRequest as IssueLinkRequest
 from payzu_onboarding.generated.models.jwks import Jwks as Jwks
 from payzu_onboarding.generated.models.jwks_keys_inner import JwksKeysInner as JwksKeysInner
@@ -154,4 +181,5 @@ from payzu_onboarding.generated.models.proposal_page_items_inner import Proposal
 from payzu_onboarding.generated.models.proposal_summary import ProposalSummary as ProposalSummary
 from payzu_onboarding.generated.models.token_exchange_request import TokenExchangeRequest as TokenExchangeRequest
 from payzu_onboarding.generated.models.update_embed_settings_request import UpdateEmbedSettingsRequest as UpdateEmbedSettingsRequest
+from payzu_onboarding.generated.models.update_tenant_domain_request import UpdateTenantDomainRequest as UpdateTenantDomainRequest
 

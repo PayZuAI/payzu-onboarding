@@ -1,6 +1,6 @@
 # PayZu Onboarding para Android
 
-Para abrir o cadastro em Jetpack Compose, use `br.com.payzu:onboarding-compose`. O componente já solicita a câmera e abre o seletor de arquivos. Em uma tela com Views, use `br.com.payzu:onboarding` e conecte essas ações à sua Activity.
+Para abrir o cadastro ou a verificação facial em Jetpack Compose, use `br.com.payzu:onboarding-compose`. O componente já solicita a câmera e abre o seletor de arquivos. Em uma tela com Views, use `br.com.payzu:onboarding` e conecte essas ações à sua Activity.
 
 ## Instalação
 
@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     google()
     mavenCentral()
     maven {
-      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.2.0/maven/")
+      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.0/maven/")
       content {
         includeModule("br.com.payzu", "onboarding")
         includeModule("br.com.payzu", "onboarding-compose")
@@ -28,7 +28,7 @@ No `build.gradle.kts` do módulo com Compose, inclua o artefato abaixo. Ele já 
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:onboarding-compose:0.2.0")
+  implementation("br.com.payzu:onboarding-compose:0.3.0")
 }
 ```
 
@@ -36,7 +36,7 @@ Se sua tela usa Views, instale apenas o módulo principal.
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:onboarding:0.2.0")
+  implementation("br.com.payzu:onboarding:0.3.0")
 }
 ```
 
@@ -104,6 +104,35 @@ fun mostrarCadastro(
 
 Conecte a solicitação de câmera a `ActivityResultContracts.RequestPermission`. Para arquivos, abra `params.createIntent()` e entregue a resposta de `FileChooserParams.parseResult`. Ao sair, chame `view.destroy()` para liberar a WebView.
 
+## Verificação facial
+
+Para conferir a identidade de quem já é seu cliente, o servidor inicia uma autenticação facial com `embed.host` igual a `app` e entrega a `capture_url` ao app. Não é preciso criar proposta.
+
+```kotlin
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import br.com.payzu.onboarding.compose.FaceVerification
+import br.com.payzu.onboarding.face.FaceVerificationEvent
+import br.com.payzu.onboarding.face.FaceVerificationSession
+
+@Composable
+fun ConfirmarIdentidade(captureUrl: String, fecharEConsultar: () -> Unit) {
+  FaceVerification(
+    session = FaceVerificationSession(captureUrl),
+    onEvent = { event -> if (event.kind is FaceVerificationEvent.Kind.Closed) fecharEConsultar() },
+    onReturn = { fecharEConsultar() },
+    modifier = Modifier.fillMaxSize(),
+  )
+}
+```
+
+`Closed(COMPLETED)` indica que a captura terminou, não a aprovação. Confirme o resultado no servidor pelo callback `face_authentication.updated` ou pela consulta da tentativa.
+
+Quando o app vai para segundo plano ou a tela é destruída, o SDK encerra a tentativa. Para tentar de novo, o servidor inicia outra com um `external_id` novo. Se o app também busca o link, use `rememberFaceVerificationController`.
+
+Em uma tela com Views, use `FaceVerificationView` com `FaceVerificationListener` e `FaceVerificationOptions(cameraPermissionRequester = camera)`. A view acompanha a Activity e encerra a tentativa em `onStop`. Ao sair, chame `view.destroy()`.
+
 ## Eventos e resultado
 
 Use [os eventos da página](https://docs.payzu.com.br/docs/onboarding/embutida-eventos) para atualizar a interface. `proposalId` é opcional.
@@ -124,7 +153,7 @@ Se o app também gerencia a busca da sessão, use `AccountOpeningController`. Ch
 
 | `PageFailure` | O que verificar |
 | --- | --- |
-| `InvalidEmbedUrl` | Use a `embedUrl` emitida para `app`. Preserve o caminho e os parâmetros recebidos, inclusive a assinatura. |
+| `InvalidEmbedUrl` | Use a `embedUrl` ou a `capture_url` emitida para `app`. Preserve o caminho e os parâmetros recebidos, inclusive a assinatura. |
 | `Http(403)` | O link pode ter sido substituído. Consulte a proposta no servidor. |
 | `Network` ou `Http` | Verifique a rede ou o serviço e tente carregar a página novamente com `retry()`. |
 | `Ssl` | Confira o certificado do servidor. O SDK interrompe a navegação. |
@@ -132,7 +161,7 @@ Se o app também gerencia a busca da sessão, use `AccountOpeningController`. Ch
 
 ## Proteção da sessão
 
-A WebView restringe a navegação principal à origem da jornada e abre links externos fora da tela. O SDK valida a origem e o identificador aleatório das mensagens com `WebMessageListener`. Em versões antigas da WebView, a ponte Java verifica o identificador. Ative `isInspectable` somente em desenvolvimento.
+O SDK aceita links em qualquer domínio, inclusive no da sua empresa, sem configuração no app. A WebView restringe a navegação principal à origem do link e abre links externos fora da tela. O SDK valida a origem e o identificador aleatório das mensagens com `WebMessageListener`. Em versões antigas da WebView, a ponte Java verifica o identificador. Ative `isInspectable` somente em desenvolvimento.
 
 ## Testes no projeto do SDK
 

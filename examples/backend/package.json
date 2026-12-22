@@ -2,10 +2,11 @@
   "name": "@payzu/example-onboarding-backend",
   "version": "0.0.0",
   "private": true,
-  "description": "Backend de exemplo: cria propostas por link ou embutidas, acompanha, emite links e recebe callbacks com @payzu/onboarding.",
+  "description": "Backend de exemplo: cria propostas por link ou embutidas, acompanha, emite links, inicia autenticações faciais e recebe callbacks com @payzu/onboarding.",
   "type": "module",
   "scripts": {
     "start": "node src/cli.ts",
+    "test": "node --test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

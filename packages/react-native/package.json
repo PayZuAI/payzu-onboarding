@@ -1,6 +1,6 @@
 {
   "name": "@payzu/onboarding-react-native",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SDK React Native da abertura de conta PayZu: a jornada embutida no seu app (iOS e Android) e os eventos dela.",
   "author": "PayZu <suporte@payzu.com.br>",
   "license": "MIT",

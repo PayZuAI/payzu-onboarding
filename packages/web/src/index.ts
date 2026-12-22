@@ -47,6 +47,32 @@ export const parseBridgeMessage = (data: unknown): AccountOpeningEvent | null =>
   return { ...event, proposalId } as AccountOpeningEvent;
 };
 
+// What the face verification tells the page about the screen; the result comes to the host's backend.
+export type FaceVerificationEvent = { verificationId: string | null } & (
+  | { type: 'ready' }
+  | { type: 'closed'; reason: 'expired' | 'unavailable' | 'canceled' | 'completed' }
+  | { type: 'external-link'; url: string }
+  | { type: 'error'; code: string }
+);
+
+export type FaceVerificationEventType = FaceVerificationEvent['type'];
+
+// The bridge is the journey's; what only an account opening says (its steps, its decision) is not told here.
+const faceEventOf = (event: AccountOpeningEvent, verificationId: string | null): FaceVerificationEvent | null => {
+  switch (event.type) {
+    case 'ready':
+      return { type: event.type, verificationId };
+    case 'closed':
+      return { type: event.type, reason: event.reason, verificationId };
+    case 'external-link':
+      return { type: event.type, url: event.url, verificationId };
+    case 'error':
+      return { type: event.type, code: event.code, verificationId };
+    default:
+      return null;
+  }
+};
+
 export interface EmbedTarget {
   // Origin of the journey page itself (where the iframe loads from).
   pageOrigin: string;
@@ -73,21 +99,29 @@ export const embedTargetOf = (url: string): EmbedTarget => {
     ['o', 'h', 'ret', 's'].some((key) => params.getAll(key).length > 1) ||
     (!page && !app)
   ) {
-    throw new Error('A URL informada não é um embedUrl: use o valor devolvido pela API ao criar a proposta.');
+    throw new Error('A URL informada não é um link embutido: use a embedUrl ou a capture_url devolvida pela API.');
   }
   return { pageOrigin: parsed.origin, hostOrigin: origin };
 };
 
-export interface MountOptions {
+interface FrameOptions<Event> {
   container: HTMLElement;
-  // The `embedUrl` the API gave your backend. Never log it, never put it in a page URL.
+  // The link the API gave your backend: `embedUrl` of the proposal, `capture_url` of the face authentication. Never log
+  // it, never put it in a page URL.
   url: string;
-  onEvent?: (event: AccountOpeningEvent) => void;
+  onEvent?: (event: Event) => void;
   // Accessible name of the frame.
   title?: string;
   className?: string;
   // Silences the warning about a container without height (development only).
   quiet?: boolean;
+}
+
+export type MountOptions = FrameOptions<AccountOpeningEvent>;
+
+export interface FaceVerificationMountOptions extends FrameOptions<FaceVerificationEvent> {
+  // The `id` your backend got with the link; every event carries it.
+  verificationId?: string;
 }
 
 const HEIGHT_WARNING =
@@ -112,16 +146,14 @@ export interface AccountOpeningFrame {
   unmount: () => void;
 }
 
-// Draws the journey inside `container` and reports its events. The iframe fills the container: size the container
-// (full screen on phones, a fixed card on desktops). Call `unmount()` when the screen goes away.
-export const mount = (options: MountOptions): AccountOpeningFrame => {
+const mountFrame = (options: MountOptions, defaultTitle: string): AccountOpeningFrame => {
   const target = embedTargetOf(options.url);
   if (target.hostOrigin === null) {
-    throw new Error('Este embedUrl foi emitido para um app (embed.host = "app"); numa página use embed.origin.');
+    throw new Error('Este link foi emitido para um app (embed.host = "app"); numa página use embed.origin.');
   }
   if (target.hostOrigin !== window.location.origin) {
     throw new Error(
-      `Este embedUrl foi assinado para ${target.hostOrigin}, e esta página está em ${window.location.origin}.`,
+      `Este link foi assinado para ${target.hostOrigin}, e esta página está em ${window.location.origin}.`,
     );
   }
   const iframe = document.createElement('iframe');
@@ -129,7 +161,7 @@ export const mount = (options: MountOptions): AccountOpeningFrame => {
   iframe.setAttribute('allow', IFRAME_ALLOW);
   iframe.setAttribute('allowfullscreen', '');
   iframe.setAttribute('referrerpolicy', 'no-referrer');
-  iframe.title = options.title ?? 'Abertura de conta';
+  iframe.title = options.title ?? defaultTitle;
   if (options.className) iframe.className = options.className;
   iframe.style.border = '0';
   iframe.style.display = 'block';
@@ -150,6 +182,25 @@ export const mount = (options: MountOptions): AccountOpeningFrame => {
       iframe.remove();
     },
   };
+};
+
+// Draws the journey inside `container` and reports its events. The iframe fills the container: size the container
+// (full screen on phones, a fixed card on desktops). Call `unmount()` when the screen goes away.
+export const mount = (options: MountOptions): AccountOpeningFrame => mountFrame(options, 'Abertura de conta');
+
+// The face verification, drawn the same way. Its page has nothing else to show after `closed`: unmount it then.
+export const mountFaceVerification = (options: FaceVerificationMountOptions): AccountOpeningFrame => {
+  const { onEvent, verificationId = null, ...frame } = options;
+  return mountFrame(
+    {
+      ...frame,
+      onEvent: (event) => {
+        const known = faceEventOf(event, verificationId);
+        if (known) onEvent?.(known);
+      },
+    },
+    'Verificação facial',
+  );
 };
 
 export type MotionPermission = 'granted' | 'denied' | 'unavailable';
