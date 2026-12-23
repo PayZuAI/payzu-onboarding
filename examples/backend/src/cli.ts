@@ -9,15 +9,11 @@ import {
   type AuthOptions,
 } from '@payzu/onboarding';
 
-const DEFAULT_BASE_URL = 'https://api.sandbox.abrirconta.payzu.com.br';
+const DEFAULT_BASE_URL = 'https://api.abrirconta.payzu.com.br';
 const DEFAULT_ORIGIN = 'http://localhost:4300';
-const DEFAULT_CONTACT = '5511999990000';
 const DEFAULT_CALLBACK_PORT = 4310;
 // A delivery is a few kilobytes; anything beyond this is not the API talking.
 const MAX_CALLBACK_BODY_BYTES = 1024 * 1024;
-// The sandbox's test company: its board needs no analyst, so the proposal is approved by itself.
-const SANDBOX_COMPANY = '12345678000195';
-const SANDBOX_PERSON = '52998224725';
 
 const setting = (name: string, fallback = ''): string => process.env[name] ?? fallback;
 
@@ -72,11 +68,12 @@ const printLink = (label: string, links: { journeyUrl: string | null; embedUrl: 
 
 const create = async (taxId: string, delivery: Delivery): Promise<void> => {
   const embed = await embedOf(delivery);
+  const contact = setting('CONTACT');
   const created = await api.proposals.create({
     clientCode: `exemplo:${taxId}:${Date.now()}`,
     type: 'COMPANY',
     taxId,
-    contact: setting('CONTACT', DEFAULT_CONTACT),
+    ...(contact ? { contact } : {}),
     ...(embed ? { embed } : {}),
   });
   show('proposta criada', {
@@ -180,10 +177,10 @@ const callbacks = (): void => {
 };
 
 const USAGE = `uso:
-  criar [cnpj] [--embed | --app]   cria uma proposta: por link, embutida na página (--embed) ou no app (--app)
+  criar <cnpj> [--embed | --app]   cria uma proposta: por link, embutida na página (--embed) ou no app (--app)
   status <id>                      proposta
   link <id> [--embed | --app]      emite outro link; na embutida, o destino pode mudar
-  facial [cpf] [--embed | --app]   inicia uma autenticação facial: por link, na página (--embed) ou no app (--app)
+  facial <cpf> [--embed | --app]   inicia uma autenticação facial: por link, na página (--embed) ou no app (--app)
   facial-status <id>               autenticação facial
   dominio [host]                   domínio dos links; com host, pede a troca e mostra o CNAME a criar
   callbacks                        recebe e verifica callbacks`;
@@ -192,10 +189,10 @@ const run = async (argv: string[]): Promise<void> => {
   const [command, ...rest] = argv;
   const given = rest.find((value) => !value.startsWith('--'));
   const delivery = deliveryOf(argv);
-  if (command === 'criar') return create(given ?? SANDBOX_COMPANY, delivery);
+  if (command === 'criar' && given) return create(given, delivery);
   if (command === 'status' && given) return status(given);
   if (command === 'link' && given) return link(given, delivery);
-  if (command === 'facial') return face(given ?? SANDBOX_PERSON, delivery);
+  if (command === 'facial' && given) return face(given, delivery);
   if (command === 'facial-status' && given) return faceStatus(given);
   if (command === 'dominio') return domain(given);
   if (command === 'callbacks') return callbacks();

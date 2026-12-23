@@ -264,10 +264,6 @@ module PayZuOnboardingGenerated
         {
           url: "https://api.abrirconta.payzu.com.br",
           description: "Produção",
-        },
-        {
-          url: "https://api.sandbox.abrirconta.payzu.com.br",
-          description: "Sandbox: as mesmas rotas, provedores simulados",
         }
       ]
     end

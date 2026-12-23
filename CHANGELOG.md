@@ -2,6 +2,17 @@
 
 Uma versão de desenvolvimento para todos os pacotes de abertura de conta (`@payzu/onboarding`, `@payzu/onboarding-web`, `@payzu/onboarding-react-native`). O número fica em `VERSION`; `node scripts/set-version.mjs X.Y.Z` o grava em todos os manifestos.
 
+## 0.3.1
+
+### Correções
+
+- android, ios e react-native: depois de um `error` da página, sair da verificação facial não cancela mais a tentativa no servidor. A captura pode já ter sido enviada: consulte o resultado no seu servidor.
+- go: um campo novo na resposta da API não derruba mais a chamada. Antes, o cliente recusava qualquer campo que a versão dele não conhecia.
+- react-native: no Android, abrir a verificação facial a partir de um link ou de um aviso, com o app já aberto, não cancela mais a tentativa que acabou de começar.
+- web: se a página do `iframe` não responde em 30 s, o SDK entrega `error` com `code: 'page_load_timeout'`. Antes, com o serviço fora do ar, a sua página não recebia aviso nenhum.
+- O endereço de sandbox sai do contrato, dos exemplos e da coleção Postman, porque o ambiente foi desligado. No exemplo de backend, `criar` e `facial` passam a exigir o documento.
+- android: girar a tela durante a verificação facial não encerra mais a tentativa. O SDK só avisa o cancelamento quando o app sai da tela de verdade.
+
 ## 0.3.0
 
 ### Novo

@@ -7,14 +7,14 @@ Use o SDK no servidor para criar propostas, iniciar autenticações faciais, aco
 Use Python 3.10 ou superior e Git. Instale a partir da tag do repositório público.
 
 ```sh
-python -m pip install "payzu-onboarding @ git+https://github.com/PayZuAI/payzu-onboarding.git@0.3.0#subdirectory=packages/python"
+python -m pip install "payzu-onboarding @ git+https://github.com/PayZuAI/payzu-onboarding.git@0.3.1#subdirectory=packages/python"
 ```
 
 Para usar `GoogleAuth()`, substitua `payzu-onboarding` antes de `@` por `payzu-onboarding[google]`. O extra instala a biblioteca `google-auth`.
 
 ## Consultar uma proposta
 
-No [sandbox](https://docs.payzu.com.br/docs/onboarding/primeiros-passos), defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
+No servidor, defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
 
 ```python
 from os import environ
@@ -22,7 +22,7 @@ from os import environ
 from payzu_onboarding import AccountOpening, StaticToken
 
 api = AccountOpening(
-    base_url="https://api.sandbox.abrirconta.payzu.com.br",
+    base_url="https://api.abrirconta.payzu.com.br",
     audience=environ["PAYZU_ONBOARDING_AUDIENCE"],
     auth=StaticToken(environ["PAYZU_ONBOARDING_TOKEN"]),
 )

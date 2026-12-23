@@ -9,7 +9,7 @@ import {
 } from '@payzu/onboarding-react-native';
 
 // In a real app the backend creates the proposal or the face authentication (`embed: { host: 'app' }`) and hands the
-// link over an authenticated call. Here it is pasted by hand, to try the screens against the sandbox.
+// link over an authenticated call. Here it is pasted by hand, to try the screens.
 export default function App() {
   const [link, setLink] = useState('');
   const fetchSession = async () => ({ url: link.trim() });

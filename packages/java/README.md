@@ -15,7 +15,7 @@ dependencyResolutionManagement {
   repositories {
     mavenCentral()
     maven {
-      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.0/maven/")
+      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.1/maven/")
       content { includeModule("br.com.payzu", "payzu-onboarding") }
     }
   }
@@ -26,7 +26,7 @@ Em `build.gradle.kts`, adicione o SDK.
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:payzu-onboarding:0.3.0")
+  implementation("br.com.payzu:payzu-onboarding:0.3.1")
 }
 ```
 
@@ -38,7 +38,7 @@ No `pom.xml`, inclua o repositório e a dependência em `<project>`. Se já houv
 <repositories>
   <repository>
     <id>payzu-onboarding</id>
-    <url>https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.0/maven/</url>
+    <url>https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.1/maven/</url>
     <snapshots><enabled>false</enabled></snapshots>
   </repository>
 </repositories>
@@ -47,14 +47,14 @@ No `pom.xml`, inclua o repositório e a dependência em `<project>`. Se já houv
   <dependency>
     <groupId>br.com.payzu</groupId>
     <artifactId>payzu-onboarding</artifactId>
-    <version>0.3.0</version>
+    <version>0.3.1</version>
   </dependency>
 </dependencies>
 ```
 
 ## Consultar uma proposta
 
-No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso do sandbox, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido ao criar a proposta.
+No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido ao criar a proposta.
 
 Salve este exemplo em `src/main/java/Consulta.java`. Execute a classe `Consulta` no seu projeto para ver o status da proposta.
 
@@ -67,7 +67,7 @@ public class Consulta {
   public static void main(String[] args) {
     AccountOpening api =
         AccountOpening.builder()
-            .baseUrl("https://api.sandbox.abrirconta.payzu.com.br")
+            .baseUrl("https://api.abrirconta.payzu.com.br")
             .audience(System.getenv("PAYZU_ONBOARDING_AUDIENCE"))
             .auth(Auth.staticToken(System.getenv("PAYZU_ONBOARDING_TOKEN")))
             .build();
@@ -198,9 +198,9 @@ O serviço confere o registro, emite o certificado e passa a gerar os links ness
 
 ## Autenticação
 
-Use `https://api.sandbox.abrirconta.payzu.com.br` para testes e `https://api.abrirconta.payzu.com.br` em produção. Mantenha as credenciais no servidor. A conta de serviço precisa de autorização da PayZu para a organização informada em `audience`.
+Use `https://api.abrirconta.payzu.com.br`. Mantenha as credenciais no servidor. A conta de serviço precisa de autorização da PayZu para a organização informada em `audience`.
 
-Se usar `Auth.google()`, adicione `com.google.auth:google-auth-library-oauth2-http:1.39.1` ao projeto. Para `Auth.idToken(...)`, peça ao Google um ID token com a audiência indicada pela PayZu para o ambiente. O valor de `aud` é `https://api.sandbox.abrirconta.payzu.com.br` no sandbox e `https://api.abrirconta.payzu.com.br` em produção, sem barra final. Em `audience` do SDK, mantenha o ID da organização.
+Se usar `Auth.google()`, adicione `com.google.auth:google-auth-library-oauth2-http:1.39.1` ao projeto. Para `Auth.idToken(...)`, peça ao Google um ID token com `aud` igual a `https://api.abrirconta.payzu.com.br`, sem barra final. Em `audience` do SDK, mantenha o ID da organização.
 
 | `auth`                  | Quando                                                                                                    |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -236,10 +236,6 @@ if (envelope.getActualInstance() instanceof CallbackProposalDecided) {
 ```
 
 `headers` é um `Map<String, List<String>>` (o do `HttpServletRequest` ou do seu framework) e `body`, os bytes como chegaram. Eventos novos podem chegar a qualquer momento: o que esta versão não conhece volta em `getActualInstance()` como `UnknownCallback` (assinatura e envelope conferidos, `getEvent()` como chegou e `getData()` num `Map` sem tipo); ignore os que não conhece e responda 2xx. Assinatura que não confere, timestamp com mais de 5 minutos (a outra sobrecarga recebe a tolerância e o relógio) e evento conhecido com corpo fora do formato dele são recusados com `INVALID_REQUEST`. A mesma entrega pode chegar mais de uma vez: decida pelo `id` do evento.
-
-## Sandbox
-
-No sandbox, a API simula a análise e o envio de mensagens. Consulte os [documentos de teste e os resultados esperados](../node/README.md#sandbox).
 
 ## Desenvolvimento
 

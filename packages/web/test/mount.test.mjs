@@ -128,6 +128,26 @@ describe('mount', () => {
 });
 
 describe('mountFaceVerification', () => {
+  it('avisa uma vez quando a página não responde em 30 s, e cala depois do primeiro evento ou de desmontar', (test) => {
+    dom.window.setTimeout = (...input) => setTimeout(...input);
+    dom.window.clearTimeout = (timer) => clearTimeout(timer);
+    test.mock.timers.enable({ apis: ['setTimeout'] });
+    const events = { silent: [], ready: [], unmounted: [] };
+    const container = document.getElementById('box');
+    mountFaceVerification({ container, url, verificationId: 'face_1', onEvent: (event) => events.silent.push(event) });
+    const ready = mount({ container, url, onEvent: (event) => events.ready.push(event.type) });
+    deliver(ready.iframe, envelope({ type: 'ready' }));
+    mount({ container, url, onEvent: (event) => events.unmounted.push(event) }).unmount();
+    test.mock.timers.tick(29_999);
+    assert.deepEqual(events.silent, []);
+    test.mock.timers.tick(60_000);
+    assert.deepEqual(events, {
+      silent: [{ type: 'error', code: 'page_load_timeout', verificationId: 'face_1' }],
+      ready: ['ready'],
+      unmounted: [],
+    });
+  });
+
   it('desenha a facial no domínio do cliente e entrega só os eventos dela, com o id da tentativa', () => {
     const page = 'https://conta.loja.exemplo';
     const link = url.replace(PAGE, page);

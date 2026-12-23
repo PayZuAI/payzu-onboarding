@@ -1,6 +1,7 @@
 package onboarding
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"strings"
@@ -77,6 +78,10 @@ func TestExemploDeRespostaDoContratoViraOTipoDoSDK(t *testing.T) {
 				}
 				if err := json.Unmarshal(content.Example, build()); err != nil {
 					t.Errorf("%s %s: %v", operation.OperationID, status, err)
+				}
+				newer := append([]byte(`{"addedLater":true,`), bytes.TrimSpace(content.Example)[1:]...)
+				if err := json.Unmarshal(newer, build()); err != nil {
+					t.Errorf("%s %s com um campo que esta versão não conhece: %v", operation.OperationID, status, err)
 				}
 				checked++
 			}

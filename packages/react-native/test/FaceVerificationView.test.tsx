@@ -102,6 +102,18 @@ describe('FaceVerificationView', () => {
     expect(app.listeners.size).toBe(0);
   });
 
+  it('depois de um erro da página, sair da tela ou ir para segundo plano não cancela', async () => {
+    const { view } = await draw();
+    await deliver({ type: 'error', code: 'unavailable' });
+    await view.unmount();
+    await act(async () => undefined);
+    const { events } = await draw();
+    await deliver({ type: 'error', code: 'unavailable' });
+    await act(() => app.move('background'));
+    expect(events.at(-1)).toEqual({ type: 'closed', reason: 'canceled', verificationId: 'face_1' });
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
   it('o retorno ao app encerra sem cancelar', async () => {
     const onReturn = jest.fn();
     const { view } = await draw({ url: `${LINK}&ret=${encodeURIComponent('loja://face')}`, onReturn });

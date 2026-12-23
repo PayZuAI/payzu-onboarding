@@ -225,7 +225,6 @@ func (o *OauthToken) UnmarshalJSON(data []byte) (err error) {
 	varOauthToken := _OauthToken{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varOauthToken)
 
 	if err != nil {

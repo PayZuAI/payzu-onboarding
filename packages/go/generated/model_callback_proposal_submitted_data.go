@@ -144,7 +144,6 @@ func (o *CallbackProposalSubmittedData) UnmarshalJSON(data []byte) (err error) {
 	varCallbackProposalSubmittedData := _CallbackProposalSubmittedData{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCallbackProposalSubmittedData)
 
 	if err != nil {

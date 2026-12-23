@@ -109,7 +109,6 @@ func (o *UpdateTenantDomainRequest) UnmarshalJSON(data []byte) (err error) {
 	varUpdateTenantDomainRequest := _UpdateTenantDomainRequest{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varUpdateTenantDomainRequest)
 
 	if err != nil {

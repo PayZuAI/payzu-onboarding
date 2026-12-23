@@ -97,12 +97,12 @@ import { FaceVerificationFrame } from '@payzu/onboarding-web/react';
 <FaceVerificationFrame url={captureUrl} onEvent={handle} style={{ height: '100dvh' }} />;
 ```
 
-| `type`          | Campos   | Significado                                                                                        |
-| --------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `ready`         |          | A página carregou.                                                                                 |
-| `closed`        | `reason` | `completed`: a captura terminou. `expired`: o prazo passou. `canceled`: a tentativa foi encerrada. |
-| `external-link` | `url`    | A pessoa abriu ajuda ou termos numa aba nova.                                                      |
-| `error`         | `code`   | Erro que a página já mostrou, com "Tentar de novo" quando cabe; não mostre `code`.                 |
+| `type`          | Campos   | Significado                                                                                                                                          |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`         |          | A página carregou.                                                                                                                                   |
+| `closed`        | `reason` | `completed`: a captura terminou. `expired`: o prazo passou. `canceled`: a tentativa foi encerrada.                                                   |
+| `external-link` | `url`    | A pessoa abriu ajuda ou termos numa aba nova.                                                                                                        |
+| `error`         | `code`   | Erro que a página já mostrou, com "Tentar de novo" quando cabe; não mostre `code`. Com `page_load_timeout`, a página não abriu: mostre você a falha. |
 
 `completed` indica o fim da captura, não a aprovação. Confirme o resultado no servidor pelo callback `face_authentication.updated` ou por `faceAuthentications.get(id)`. Os eventos trazem `verificationId` quando você o informa em `mountFaceVerification` ou no componente.
 
@@ -119,7 +119,7 @@ Retirar o `iframe` não encerra a tentativa. Ela segue aberta até `expires_at`.
 | `decided`          | `status`                                            | Decidida na hora (`APPROVED` ou `REPROVED`).                                                                                                                                                                                                                              |
 | `closed`           | `reason`                                            | `expired`: a proposta venceu; `issueLink` responde `410 proposal_expired`, então o backend cria uma proposta nova (`clientCode` novo). `unavailable`: o link foi trocado ou a proposta fechou; releia a proposta no backend e, se ainda estiver aberta, emita outro link. |
 | `external-link`    | `url`                                               | A pessoa abriu ajuda ou termos numa aba nova.                                                                                                                                                                                                                             |
-| `error`            | `code`                                              | Erro que a página já mostrou, com "Tentar de novo" quando cabe (rede, serviço indisponível); não mostre `code`.                                                                                                                                                           |
+| `error`            | `code`                                              | Erro que a página já mostrou, com "Tentar de novo" quando cabe (rede, serviço indisponível); não mostre `code`. Com `page_load_timeout`, a página não abriu: mostre você a falha.                                                                                         |
 
 O campo `proposalId` pode vir como `null`. Guarde no servidor o ID da proposta associada à sessão do cliente. Para confirmar a decisão, use o [callback](https://docs.payzu.com.br/docs/onboarding/callbacks) ou [consulte a proposta](https://docs.payzu.com.br/docs/onboarding/consultar-proposta) com `api.proposals.get({ id })` no SDK Node.js. Essa chamada usa `GET /v1/proposals/lookup`.
 
@@ -137,7 +137,7 @@ O que a API recusa dentro da jornada chega como evento `error { code }`, já tra
 
 ## Regras da página hospedeira
 
-- Não envie `Permissions-Policy` negando `camera`, `microphone`, `accelerometer`, `gyroscope` ou `magnetometer`: a captura precisa deles. O `iframe` já pede `allow="camera; microphone; geolocation; autoplay; encrypted-media; fullscreen; accelerometer; gyroscope; magnetometer"`.
+- Se a sua página envia `Permissions-Policy`, libere `camera`, `microphone`, `accelerometer`, `gyroscope` e `magnetometer` para a origem do link, por exemplo `camera=(self "https://verificacao.payzu.com.br")`. Com `camera=()` ou `camera=(self)` a câmera não abre dentro do `iframe`. O `iframe` já pede `allow="camera; microphone; geolocation; autoplay; encrypted-media; fullscreen; accelerometer; gyroscope; magnetometer"`.
 - Se a sua página tem `Content-Security-Policy`, `frame-src` precisa incluir a origem do link (a de `embedUrl` ou `capture_url`). Com [domínio próprio](../node/README.md#domínio-próprio), é o seu domínio: libere-o antes de pedir a troca e mantenha o anterior enquanto houver link aberto.
 - A URL é assinada para uma origem exata: `mount` recusa se a página não estiver nela.
 - `embedUrl` e `capture_url` nunca em log, URL de página, analytics ou gravação de sessão.
@@ -147,13 +147,11 @@ O que a API recusa dentro da jornada chega como evento `error { code }`, já tra
 - **A jornada aparece cortada ou com 150 px:** o contêiner não tem altura. Veja "O contêiner precisa de altura".
 - **403 "Esta página não pode ser aberta aqui" dentro do iframe:** a origem da página não está em `allowedOrigins` do tenant, ou o link foi trocado por `issueLink`.
 - **O iframe fica em branco e o console mostra erro de CSP:** `frame-src` da sua página bloqueia a origem da jornada.
+- **A câmera não abre e o console cita `Permissions policy violation`:** a `Permissions-Policy` da sua página não libera a origem do link. Veja "Regras da página hospedeira".
+- **Chega `error` com `code: 'page_load_timeout'`:** a página do `iframe` não respondeu em 30 s (rede, serviço fora ou `frame-src`). Desmonte, avise a pessoa e ofereça tentar de novo com o mesmo link.
 - **Os eventos não chegam:** o `mount` só aceita mensagens da origem da jornada e do próprio iframe; se você criou o `iframe` à mão, use `parseBridgeMessage` e confira `event.origin`/`event.source`.
 - **Safari bloqueia armazenamento de terceiros:** a página tolera; a sessão do código fica em memória enquanto o iframe existir.
 - **iOS não pede os sensores de movimento:** chame `requestMotionPermission()` num clique, antes de montar.
-
-## Sandbox
-
-No backend, aponte `baseUrl` para o sandbox fornecido pela PayZu e cadastre a origem da sua página de teste (`settings.updateEmbed`). A jornada é a mesma: código fixo (`000000`), captura simulada, abertura no banco simulada. Documentos de teste no README do pacote Node.
 
 ## Versões suportadas
 

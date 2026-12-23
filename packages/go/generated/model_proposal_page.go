@@ -140,7 +140,6 @@ func (o *ProposalPage) UnmarshalJSON(data []byte) (err error) {
 	varProposalPage := _ProposalPage{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varProposalPage)
 
 	if err != nil {

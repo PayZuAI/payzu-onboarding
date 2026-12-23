@@ -146,6 +146,9 @@ export interface AccountOpeningFrame {
   unmount: () => void;
 }
 
+// The frame fires `load` for an error page too, so only the page's first event says it opened.
+const PAGE_LOAD_TIMEOUT_MS = 30_000;
+
 const mountFrame = (options: MountOptions, defaultTitle: string): AccountOpeningFrame => {
   const target = embedTargetOf(options.url);
   if (target.hostOrigin === null) {
@@ -167,10 +170,15 @@ const mountFrame = (options: MountOptions, defaultTitle: string): AccountOpening
   iframe.style.display = 'block';
   iframe.style.width = '100%';
   iframe.style.height = '100%';
+  const loadTimer = window.setTimeout(() => {
+    options.onEvent?.({ type: 'error', code: 'page_load_timeout', proposalId: null });
+  }, PAGE_LOAD_TIMEOUT_MS);
   const listener = (event: MessageEvent) => {
     if (event.origin !== target.pageOrigin || event.source !== iframe.contentWindow) return;
     const parsed = parseBridgeMessage(event.data);
-    if (parsed) options.onEvent?.(parsed);
+    if (!parsed) return;
+    window.clearTimeout(loadTimer);
+    options.onEvent?.(parsed);
   };
   window.addEventListener('message', listener);
   options.container.appendChild(iframe);
@@ -178,6 +186,7 @@ const mountFrame = (options: MountOptions, defaultTitle: string): AccountOpening
   return {
     iframe,
     unmount: () => {
+      window.clearTimeout(loadTimer);
       window.removeEventListener('message', listener);
       iframe.remove();
     },

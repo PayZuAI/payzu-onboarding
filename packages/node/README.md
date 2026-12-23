@@ -115,13 +115,13 @@ O serviço confere o registro, emite o certificado e passa a gerar os links ness
 
 ## Consultar uma proposta
 
-No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso do sandbox, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido na criação. Salve o exemplo em `consulta.mjs` e execute `node consulta.mjs`.
+No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido na criação. Salve o exemplo em `consulta.mjs` e execute `node consulta.mjs`.
 
 ```js
 import { AccountOpening } from '@payzu/onboarding';
 
 const api = new AccountOpening({
-  baseUrl: 'https://api.sandbox.abrirconta.payzu.com.br',
+  baseUrl: 'https://api.abrirconta.payzu.com.br',
   audience: process.env.PAYZU_ONBOARDING_AUDIENCE,
   auth: { token: process.env.PAYZU_ONBOARDING_TOKEN },
 });
@@ -221,20 +221,6 @@ Você recebe `account_opening.delivered` se a sua organização provisiona a pr�
 Descarte repetições pelo `id` do evento. Para `account_opening.delivered`, confira também `data.account.providerAccountId`. Uma segunda via enviada pela PayZu traz um novo `id` com os mesmos dados da conta.
 
 O SDK recusa eventos conhecidos com corpo inválido e assinaturas com mais de cinco minutos. Ajuste essa janela com `toleranceSeconds`.
-
-## Sandbox
-
-Use `baseUrl` do ambiente de sandbox fornecido pela PayZu. O desfecho é decidido pelo documento informado:
-
-| Documento                                                                              | Resultado                                                                                |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `000.000.001-91` / `00.000.000/0001-91`                                                | reprovado                                                                                |
-| `390.533.447-05` (pessoa) ou `11.222.333/0001-81` (empresa cujo quadro tem essa sócia) | fila do analista                                                                         |
-| qualquer outro válido                                                                  | aprovado; empresa com quadro `529.982.247-25` (administrador) e `987.654.321-00` (sócio) |
-
-Os sócios de uma empresa têm jornada própria, e a empresa só é decidida depois que cada sócio exigido conclui a dele.
-
-O código de confirmação do contato é fixo no sandbox e nenhuma mensagem é enviada.
 
 ## Tipos
 

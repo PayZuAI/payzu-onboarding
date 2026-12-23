@@ -108,7 +108,6 @@ func (o *CallbackProposalKycRevokedData) UnmarshalJSON(data []byte) (err error) 
 	varCallbackProposalKycRevokedData := _CallbackProposalKycRevokedData{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCallbackProposalKycRevokedData)
 
 	if err != nil {

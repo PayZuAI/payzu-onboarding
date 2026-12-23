@@ -7,20 +7,20 @@ Use o SDK no servidor para criar propostas, iniciar autenticações faciais, aco
 Use Ruby 3.1 ou superior e Git. Adicione a gem ao `Gemfile` e execute `bundle install`.
 
 ```ruby
-gem 'payzu-onboarding', git: 'https://github.com/PayZuAI/payzu-onboarding.git', tag: '0.3.0', glob: 'packages/ruby/*.gemspec'
+gem 'payzu-onboarding', git: 'https://github.com/PayZuAI/payzu-onboarding.git', tag: '0.3.1', glob: 'packages/ruby/*.gemspec'
 ```
 
 Se usar `PayZu::Onboarding::Auth.google`, adicione também `gem 'googleauth'` ao `Gemfile`.
 
 ## Consultar uma proposta
 
-No [sandbox](https://docs.payzu.com.br/docs/onboarding/primeiros-passos), defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
+No servidor, defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
 
 ```ruby
 require 'payzu/onboarding'
 
 api = PayZu::Onboarding::AccountOpening.new(
-  base_url: 'https://api.sandbox.abrirconta.payzu.com.br',
+  base_url: 'https://api.abrirconta.payzu.com.br',
   audience: ENV.fetch('PAYZU_ONBOARDING_AUDIENCE'),
   auth: PayZu::Onboarding::Auth.static_token(ENV.fetch('PAYZU_ONBOARDING_TOKEN'))
 )

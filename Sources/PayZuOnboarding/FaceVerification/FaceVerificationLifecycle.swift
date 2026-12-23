@@ -17,6 +17,7 @@ final class FaceVerificationLifecycle: ObservableObject {
   private let verificationId: String?
   private let notifyBackendCancel: @MainActor () -> Void
   private var tearDownWebView: (() -> Void)?
+  private var hasPageError = false
 
   init(
     verificationId: String?,
@@ -32,6 +33,7 @@ final class FaceVerificationLifecycle: ObservableObject {
 
   func receive(_ event: AccountOpeningEvent, emit: (FaceVerificationEvent) -> Void) {
     guard !isClosed, let mapped = FaceVerificationEvent.from(event, verificationId: verificationId) else { return }
+    if case .error = mapped.kind { hasPageError = true }
     if case .closed = mapped.kind { closeWebView() }
     emit(mapped)
   }
@@ -49,7 +51,7 @@ final class FaceVerificationLifecycle: ObservableObject {
 
   func cancelForBackground(emit: (FaceVerificationEvent) -> Void) {
     guard !isClosed else { return }
-    notifyBackendCancel()
+    if !hasPageError { notifyBackendCancel() }
     closeWebView()
     emit(FaceVerificationEvent(verificationId: verificationId, kind: .closed(.canceled)))
   }

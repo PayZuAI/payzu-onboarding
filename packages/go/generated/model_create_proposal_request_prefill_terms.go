@@ -109,7 +109,6 @@ func (o *CreateProposalRequestPrefillTerms) UnmarshalJSON(data []byte) (err erro
 	varCreateProposalRequestPrefillTerms := _CreateProposalRequestPrefillTerms{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCreateProposalRequestPrefillTerms)
 
 	if err != nil {

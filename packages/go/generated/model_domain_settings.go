@@ -140,7 +140,6 @@ func (o *DomainSettings) UnmarshalJSON(data []byte) (err error) {
 	varDomainSettings := _DomainSettings{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varDomainSettings)
 
 	if err != nil {

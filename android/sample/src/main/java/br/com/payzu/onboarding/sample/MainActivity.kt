@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
   }
 }
 
-/** O app de exemplo recebe apenas um link de sandbox. Em produção, obtenha-o da sessão autenticada no servidor. */
+/** O app de exemplo recebe o link colado. No seu app, obtenha-o da sessão autenticada no servidor. */
 @Composable
 private fun SampleScreen() {
   var embedUrl by remember { mutableStateOf("") }
@@ -70,7 +70,7 @@ private fun SampleScreen() {
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Text("Abertura de conta (exemplo)", style = MaterialTheme.typography.titleLarge)
-    Text("Use apenas a embedUrl de sandbox gerada para o app.")
+    Text("Use a embedUrl gerada para o app.")
     OutlinedTextField(
       value = embedUrl,
       onValueChange = { embedUrl = it },
@@ -94,7 +94,7 @@ private fun SampleScreen() {
     when (state) {
       is AccountOpeningState.Returned, is AccountOpeningState.Closed ->
         Text("Cadastro encerrado. Consulte a situação da proposta no seu servidor.")
-      is AccountOpeningState.Failed -> Text("Confira o link de sandbox e tente novamente.")
+      is AccountOpeningState.Failed -> Text("Confira o link e tente novamente.")
       else -> Unit
     }
   }

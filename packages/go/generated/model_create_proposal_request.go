@@ -387,7 +387,6 @@ func (o *CreateProposalRequest) UnmarshalJSON(data []byte) (err error) {
 	varCreateProposalRequest := _CreateProposalRequest{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCreateProposalRequest)
 
 	if err != nil {

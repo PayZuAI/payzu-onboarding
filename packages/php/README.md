@@ -8,12 +8,12 @@ Na pasta que contém o `composer.json` do seu projeto, cadastre o repositório p
 
 ```sh
 composer config repositories.payzu-onboarding vcs https://github.com/PayZuAI/payzu-onboarding.git
-composer require payzu/onboarding:0.3.0
+composer require payzu/onboarding:0.3.1
 ```
 
 ## Consultar uma proposta
 
-No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso do sandbox, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido ao criar a proposta.
+No servidor, configure `PAYZU_ONBOARDING_TOKEN` com o token de acesso, `PAYZU_ONBOARDING_AUDIENCE` com o identificador da sua organização e `PAYZU_PROPOSAL_ID` com o ID devolvido ao criar a proposta.
 
 Salve este exemplo como `consulta.php` ao lado do `composer.json` e rode `php consulta.php` para ver o status da proposta.
 
@@ -26,7 +26,7 @@ use PayZu\Onboarding\Auth;
 require __DIR__ . '/vendor/autoload.php';
 
 $api = new AccountOpening(
-    'https://api.sandbox.abrirconta.payzu.com.br',
+    'https://api.abrirconta.payzu.com.br',
     (string) getenv('PAYZU_ONBOARDING_AUDIENCE'),
     Auth::staticToken((string) getenv('PAYZU_ONBOARDING_TOKEN')),
 );
@@ -145,12 +145,7 @@ O serviço confere o registro, emite o certificado e passa a gerar os links ness
 
 Mantenha as credenciais no servidor. No parâmetro `audience` de `AccountOpening`, informe o ID da organização para a qual a PayZu autorizou a conta de serviço.
 
-Se usar `Auth::google()`, rode `composer require google/auth`. Para `Auth::idToken($token)`, solicite ao Google um ID token cujo campo `aud` corresponda à audiência indicada pela PayZu para o ambiente. Use a URL da API sem barra final.
-
-| Ambiente | URL da API e valor de `aud` no ID token do Google |
-| -------- | ------------------------------------------------- |
-| Sandbox  | `https://api.sandbox.abrirconta.payzu.com.br`     |
-| Produção | `https://api.abrirconta.payzu.com.br`             |
+Se usar `Auth::google()`, rode `composer require google/auth`. Para `Auth::idToken($token)`, solicite ao Google um ID token com `aud` igual a `https://api.abrirconta.payzu.com.br`, sem barra final.
 
 | `auth`                      | Quando                                                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -192,10 +187,6 @@ if ($event instanceof CallbackProposalDecided) {
 ```
 
 Eventos novos podem chegar a qualquer momento: o que esta versão não conhece volta como `UnknownCallback` (assinatura e envelope conferidos, `event` como chegou e `data` num array sem tipo); ignore os que não conhece e responda 2xx. Assinatura que não confere, timestamp com mais de 5 minutos (`toleranceSeconds:` ajusta) e evento conhecido com corpo fora do formato dele são recusados com `ErrorKind::InvalidRequest`. A mesma entrega pode chegar mais de uma vez: decida pelo `getId()` do evento.
-
-## Sandbox
-
-No sandbox, a API simula a análise e o envio de mensagens. Consulte os [documentos de teste e os resultados esperados](../node/README.md#sandbox).
 
 ## Desenvolvimento
 

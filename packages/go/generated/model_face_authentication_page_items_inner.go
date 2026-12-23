@@ -377,7 +377,6 @@ func (o *FaceAuthenticationPageItemsInner) UnmarshalJSON(data []byte) (err error
 	varFaceAuthenticationPageItemsInner := _FaceAuthenticationPageItemsInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varFaceAuthenticationPageItemsInner)
 
 	if err != nil {

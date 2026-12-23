@@ -6,12 +6,12 @@ Abra o cadastro dentro do app com `AccountOpeningView` (SwiftUI) ou `AccountOpen
 
 Use iOS 15 ou superior, Xcode 16 ou superior e uma ferramenta compatível com Swift 6. O pacote não exige outras bibliotecas.
 
-No Xcode, abra **File > Add Package Dependencies**, informe `https://github.com/PayZuAI/payzu-onboarding.git` e escolha a versão exata `0.3.0`. Adicione o produto `PayZuOnboarding` ao alvo do app.
+No Xcode, abra **File > Add Package Dependencies**, informe `https://github.com/PayZuAI/payzu-onboarding.git` e escolha a versão exata `0.3.1`. Adicione o produto `PayZuOnboarding` ao alvo do app.
 
 Se o projeto usa `Package.swift`, inclua a dependência no pacote.
 
 ```swift
-.package(url: "https://github.com/PayZuAI/payzu-onboarding.git", exact: "0.3.0")
+.package(url: "https://github.com/PayZuAI/payzu-onboarding.git", exact: "0.3.1")
 ```
 
 Adicione o produto às dependências do alvo.
@@ -105,7 +105,7 @@ struct ConfirmarIdentidade: View {
 
 `closed(.completed)` indica que a captura terminou, não a aprovação. Confirme o resultado no servidor pelo callback `face_authentication.updated` ou pela consulta da tentativa.
 
-Quando o app vai para segundo plano, o SDK encerra a tentativa e entrega `closed(.canceled)`. Para tentar de novo, o servidor inicia outra com um `external_id` novo. Fechar a tela com o app aberto não encerra a tentativa: até `expires_at`, repetir a criação com o mesmo `external_id` devolve outra `capture_url`. Se o app também busca o link, use `FaceVerificationController`, com `present()`, `dismiss()`, `handle(_:)` e `handleReturn(_:)`.
+Quando o app vai para segundo plano, o SDK encerra a tentativa e entrega `closed(.canceled)`. Depois de um evento `error`, ele entrega o mesmo `closed`, mas a tentativa pode seguir aberta: o servidor a consulta antes de iniciar outra. Para tentar de novo, o servidor inicia outra com um `external_id` novo. Fechar a tela com o app aberto não encerra a tentativa: até `expires_at`, repetir a criação com o mesmo `external_id` devolve outra `capture_url`. Se o app também busca o link, use `FaceVerificationController`, com `present()`, `dismiss()`, `handle(_:)` e `handleReturn(_:)`.
 
 ## Eventos da página
 

@@ -13,9 +13,12 @@ export const useAppBackground = (onBackground: () => void): void => {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'background') return;
+      // What was open when the pause began. A link that reaches the open app pauses it for an instant, and the attempt it
+      // starts while the check runs was not left.
+      const onLeave = handler.current;
       hasLeft().then(
         (left) => {
-          if (left) handler.current();
+          if (left) onLeave();
         },
         () => undefined,
       );

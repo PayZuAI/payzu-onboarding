@@ -1,6 +1,6 @@
 {
   "name": "@payzu/onboarding-web",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "SDK web da abertura de conta PayZu: desenha a jornada embutida na sua página (iframe) e entrega os eventos dela.",
   "author": "PayZu <suporte@payzu.com.br>",
   "license": "MIT",

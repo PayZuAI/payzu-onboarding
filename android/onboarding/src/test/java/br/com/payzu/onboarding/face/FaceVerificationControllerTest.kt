@@ -149,6 +149,23 @@ class FaceVerificationControllerTest {
     }
 
   @Test
+  fun segundoPlanoDepoisDeErroDaPaginaFechaSemCancelarSoNaquelaSessao() =
+    runTest {
+      val notified = mutableListOf<String>()
+      val controller = FaceVerificationController { session }.apply { cancelNotifier = notified::add }
+
+      controller.present()
+      controller.handle(FaceVerificationEvent("face_1", FaceVerificationEvent.Kind.Error("unavailable")))
+      controller.cancelForBackground()
+      assertEquals(FaceVerificationState.Closed(ClosedReason.CANCELED), controller.state.value)
+      assertEquals(emptyList<String>(), notified)
+
+      controller.present()
+      controller.cancelForBackground()
+      assertEquals(listOf(Support.EMBED), notified)
+    }
+
+  @Test
   fun embedUrlInvalidaFalhaSemAbrirEDismissDescartaSessaoPendente() =
     runTest {
       val invalid =

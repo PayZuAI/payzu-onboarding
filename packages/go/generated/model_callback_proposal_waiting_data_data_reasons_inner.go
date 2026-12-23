@@ -138,7 +138,6 @@ func (o *CallbackProposalWaitingDataDataReasonsInner) UnmarshalJSON(data []byte)
 	varCallbackProposalWaitingDataDataReasonsInner := _CallbackProposalWaitingDataDataReasonsInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCallbackProposalWaitingDataDataReasonsInner)
 
 	if err != nil {

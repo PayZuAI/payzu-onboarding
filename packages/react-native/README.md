@@ -166,7 +166,7 @@ export function ConfirmarIdentidade({ iniciar }: { iniciar: () => Promise<{ url:
 
 `completed` indica o fim da captura, não a aprovação. O resultado chega no callback `face_authentication.updated` ou em `faceAuthentications.get(id)`, no servidor.
 
-- **Sair da tela encerra a tentativa.** Quando o app vai para segundo plano ou a view sai da tela, a captura é cancelada e o estado vira `closed` com `canceled`. Para tentar de novo, o servidor precisa de um `external_id` novo.
+- **Sair da tela encerra a tentativa.** Quando o app vai para segundo plano ou a view sai da tela, a captura é cancelada e o estado vira `closed` com `canceled`. Depois de um evento `error`, o estado é o mesmo, mas a tentativa pode seguir aberta: o servidor a consulta antes de iniciar outra. Para tentar de novo, o servidor precisa de um `external_id` novo.
 - **No Android, peça a câmera antes de abrir** (`PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA)`). Sem a permissão, a ida para segundo plano não encerra a tentativa, porque o próprio pedido de permissão pausa o app.
 - **A sessão não fica guardada.** A view usa a `WebView` em modo anônimo. No Android, isso também limpa os cookies e o cache das outras `WebView`s do app.
 
@@ -233,10 +233,6 @@ Instale a versão que o Expo fixa (`npx expo install react-native-webview`).
 - **`closed { reason: 'expired' }` e `issueLink` responde 410:** a proposta venceu; crie outra com `clientCode` novo.
 - **Metro antigo não resolve `@payzu/onboarding-react-native/expo`:** até o React Native 0.78 o Metro ignora `exports`; os arquivos `expo.js`/`expo.d.ts` na raiz do pacote cobrem isso, nada a configurar.
 - **Links externos:** ajuda e termos abrem no navegador do sistema (`Linking.openURL`); a `WebView` nunca sai da jornada.
-
-## Sandbox
-
-No backend, aponte `baseUrl` para o sandbox fornecido pela PayZu. A jornada é a mesma: o código de confirmação é fixo (`000000`), a captura de documento e selfie é simulada e a abertura no banco anda sozinha. Documentos de teste no README do pacote Node.
 
 ## Como a WebView é protegida
 

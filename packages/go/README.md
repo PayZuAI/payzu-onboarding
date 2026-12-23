@@ -7,12 +7,12 @@ Use o SDK no servidor para criar propostas, iniciar autenticações faciais, aco
 Use Go 1.23 ou superior. Na pasta do seu módulo, execute o comando abaixo. O SDK usa apenas a biblioteca padrão.
 
 ```sh
-go get github.com/PayZuAI/payzu-onboarding/packages/go@v0.3.0
+go get github.com/PayZuAI/payzu-onboarding/packages/go@v0.3.1
 ```
 
 ## Consultar uma proposta
 
-No [sandbox](https://docs.payzu.com.br/docs/onboarding/primeiros-passos), defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
+No servidor, defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
 
 ```go
 package exemplo
@@ -26,7 +26,7 @@ import (
 
 func consultarStatus(ctx context.Context) (string, error) {
 	api, err := onboarding.New(onboarding.Options{
-		BaseURL:  "https://api.sandbox.abrirconta.payzu.com.br",
+		BaseURL:  "https://api.abrirconta.payzu.com.br",
 		Audience: os.Getenv("PAYZU_ONBOARDING_AUDIENCE"),
 		Auth:     onboarding.StaticToken{Source: onboarding.Token(os.Getenv("PAYZU_ONBOARDING_TOKEN"))},
 	})

@@ -251,7 +251,6 @@ func (o *CallbackAccountOpeningDelivered) UnmarshalJSON(data []byte) (err error)
 	varCallbackAccountOpeningDelivered := _CallbackAccountOpeningDelivered{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCallbackAccountOpeningDelivered)
 
 	if err != nil {

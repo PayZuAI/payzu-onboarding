@@ -22,11 +22,13 @@ export interface FaceVerificationViewProps extends Omit<AccountOpeningViewProps,
 }
 
 // One attempt: over at the first `closed`, at the return to the app, when the app goes to the background or when the
-// view goes away. The last two tell the service at once, and nothing after the end reaches the app.
+// view goes away. The last two tell the service at once, unless the page had an error: the capture may already have been
+// sent. Nothing after the end reaches the app.
 const FaceVerificationPage = forwardRef<FaceVerificationViewHandle, FaceVerificationViewProps>((props, ref) => {
   const { url, verificationId = null, onEvent, onReturn, messages, ...page } = props;
   const [isOver, setIsOver] = useState(false);
   const over = useRef(false);
+  const hasPageError = useRef(false);
   const mounted = useRef(true);
 
   const finish = (): void => {
@@ -36,6 +38,7 @@ const FaceVerificationPage = forwardRef<FaceVerificationViewHandle, FaceVerifica
   const handleEvent = (event: AccountOpeningEvent): void => {
     const known = over.current ? null : faceEventOf(event, verificationId);
     if (!known) return;
+    if (known.type === 'error') hasPageError.current = true;
     if (known.type === 'closed') finish();
     onEvent?.(known);
   };
@@ -47,7 +50,7 @@ const FaceVerificationPage = forwardRef<FaceVerificationViewHandle, FaceVerifica
 
   useAppBackground(() => {
     if (over.current) return;
-    void cancelFaceVerification(url);
+    if (!hasPageError.current) void cancelFaceVerification(url);
     finish();
     onEvent?.({ type: 'closed', reason: 'canceled', verificationId });
   });
@@ -60,7 +63,7 @@ const FaceVerificationPage = forwardRef<FaceVerificationViewHandle, FaceVerifica
       void Promise.resolve().then(() => {
         if (mounted.current || over.current) return;
         over.current = true;
-        void cancelFaceVerification(url);
+        if (!hasPageError.current) void cancelFaceVerification(url);
       });
     };
   }, [url]);

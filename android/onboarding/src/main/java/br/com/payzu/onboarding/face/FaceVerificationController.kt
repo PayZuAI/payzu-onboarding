@@ -22,6 +22,7 @@ public class FaceVerificationController(
   private val mutableLastEvent = MutableStateFlow<FaceVerificationEvent?>(null)
   private val backgroundCanceledGenerations = mutableSetOf<Int>()
   private var generation = 0
+  private var hasPageError = false
 
   public val state: StateFlow<FaceVerificationState> = mutableState.asStateFlow()
   public val session: StateFlow<FaceVerificationSession?> = mutableSession.asStateFlow()
@@ -37,6 +38,7 @@ public class FaceVerificationController(
   public suspend fun present() {
     generation += 1
     val current = generation
+    hasPageError = false
     mutableSession.value = null
     mutableState.value = FaceVerificationState.Loading
     val next =
@@ -91,6 +93,7 @@ public class FaceVerificationController(
     if (!isLive) return
     mutableLastEvent.value = event
     val kind = event.kind
+    if (kind is FaceVerificationEvent.Kind.Error) hasPageError = true
     if (kind is FaceVerificationEvent.Kind.Closed) {
       mutableSession.value = null
       mutableState.value = FaceVerificationState.Closed(kind.reason)
@@ -122,7 +125,7 @@ public class FaceVerificationController(
     }
     if (!isLive) return
     val active = mutableSession.value
-    if (active != null) cancelNotifier(active.url)
+    if (active != null && !hasPageError) cancelNotifier(active.url)
     handle(
       FaceVerificationEvent(
         verificationId = active?.verificationId,

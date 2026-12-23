@@ -317,7 +317,6 @@ func (o *ProposalDetailDocumentsInner) UnmarshalJSON(data []byte) (err error) {
 	varProposalDetailDocumentsInner := _ProposalDetailDocumentsInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varProposalDetailDocumentsInner)
 
 	if err != nil {

@@ -309,7 +309,6 @@ func (o *FaceAuthentication) UnmarshalJSON(data []byte) (err error) {
 	varFaceAuthentication := _FaceAuthentication{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varFaceAuthentication)
 
 	if err != nil {

@@ -124,6 +124,21 @@ final class FaceVerificationTests: XCTestCase {
     )
   }
 
+  func testSegundoPlanoDepoisDeErroDaPaginaFechaSemCancelar() {
+    var steps: [String] = []
+    let lifecycle = FaceVerificationLifecycle(
+      verificationId: "face_1",
+      notifyBackendCancel: { steps.append("cancel") }
+    )
+    lifecycle.registerTeardown { steps.append("teardown") }
+
+    lifecycle.receive(AccountOpeningEvent(proposalId: nil, kind: .error(code: "unavailable"))) { _ in }
+    lifecycle.handleNotification(FaceVerificationLifecycle.backgroundNotification) { _ in steps.append("event") }
+
+    XCTAssertTrue(lifecycle.isClosed)
+    XCTAssertEqual(steps, ["teardown", "event"])
+  }
+
   func testLifecycleDesmontaWebViewNoClosedCompletedEIgnoraBackgroundDepois() {
     var cancelCalls = 0
     var tornDown = 0

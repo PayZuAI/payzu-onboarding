@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 import type { FaceVerificationSession } from '../src/useFaceVerification';
 import { useFaceVerification } from '../src/useFaceVerification';
 import { fakeAppState } from './support/app-state';
@@ -59,6 +60,19 @@ describe('useFaceVerification', () => {
     expect(fetchApi.mock.calls[0][0]).toBe(
       'https://conta.loja.exemplo/api/journey/face-authentications/tok_1/actions/cancel',
     );
+  });
+
+  it('no Android, a pausa anterior ao present() não encerra a tentativa que ele abre', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    let answer: (granted: boolean) => void = () => undefined;
+    jest.spyOn(PermissionsAndroid, 'check').mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = await renderHook(() =>
+      useFaceVerification({ fetchSession: () => new Promise<FaceVerificationSession>(() => undefined) }),
+    );
+    await act(() => app.move('background'));
+    await act(() => void result.current.present());
+    await act(async () => answer(true));
+    expect(result.current.status).toBe('loading');
   });
 
   it('link que não é de app vira erro antes de abrir', async () => {

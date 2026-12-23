@@ -1,4 +1,4 @@
 package onboarding
 
 // Version é a versão deste pacote, a mesma dos demais SDKs de abertura de conta.
-const Version = "0.3.0"
+const Version = "0.3.1"

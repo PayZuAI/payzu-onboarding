@@ -109,7 +109,6 @@ func (o *Jwks) UnmarshalJSON(data []byte) (err error) {
 	varJwks := _Jwks{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varJwks)
 
 	if err != nil {

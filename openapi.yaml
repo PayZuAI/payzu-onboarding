@@ -2815,65 +2815,6 @@ info:
     | `AVAILABLE` | Arquivo conferido. |
     | `REJECTED` | Recusado, com `rejectionReasonCode`. |
 
-    ### Verificação: processamento (`processingStatus`)
-
-    | Valor | Significado |
-    | --- | --- |
-    | `CREATED` | Criada. |
-    | `PROCESSING` | Checks em execução. |
-    | `WAITING_DATA` | Esperando o titular depois de um pedido de dados. |
-    | `DONE` | Checks e regras concluídos. |
-
-    ### Verificação: decisão (`decision`)
-
-    | Valor | Significado |
-    | --- | --- |
-    | `PENDING` | Sem decisão. Com `processingStatus=DONE`, é empresa esperando os sócios. |
-    | `IN_REVIEW` | Na fila do analista. |
-    | `APPROVED` | Aprovada. Só muda por revogação (`REPROVED`) ou por pedido de dados depois da aprovação (`PENDING`, com `processingStatus=WAITING_DATA`). |
-    | `REPROVED` | Final quando uma pessoa reprovou; a reprovação do motor (`decidedBy` `AUTO`) o analista ainda pode aprovar. |
-    | `CANCELED` | Final. |
-
-    ### Check (`checks[].status`)
-
-    | Valor | Significado |
-    | --- | --- |
-    | `PENDING` | Na fila. |
-    | `RUNNING` | Em execução no provedor. |
-    | `DONE` | Concluído, com `result`. |
-    | `FAILED` | Erro na execução, com `errorCode`. |
-    | `UNAVAILABLE` | Provedor fora do ar, com `errorCode`. |
-    | `NOT_EXECUTED` | Não rodou, com `errorCode` (`PROVIDER_NOT_CONFIGURED` quando não há provedor). |
-
-    ### Regra (`ruleResults[].outcome`)
-
-    | Valor | Significado |
-    | --- | --- |
-    | `VALID` | Passou. |
-    | `INVALID` | Falhou; o efeito da regra no template decide entre reprovar e mandar para o analista. |
-    | `WARNING` | Falhou com efeito `WARN`; só registra. |
-    | `PENDING` | Não avaliada: o check não concluiu ou o resultado veio fora do formato (`check_executed`). |
-
-    ## Checks e regras
-
-    Cada check devolve um `result` normalizado. As regras do template são avaliadas sobre ele; regra sem dado suficiente fica `PENDING` e vai para o analista.
-
-    | Check | Regras |
-    | --- | --- |
-    | `CPF_REGISTRY` | `valid_cpf_number`, `is_cpf_regular`, `cpf_has_not_dead`, `does_not_exist_on_receita_federal_database`, `cpf_equal_name`, `over_18`, `cpf_query` |
-    | `CNPJ_REGISTRY` | `authentic_cnpj_number`, `active_cnpj_number`, `minimum_company_lifetime`, `has_at_least_one_cnae`, `has_at_least_one_legal_nature` |
-    | `QSA` | `qsa_consistent`, `company_qsa_data_compatibility`, `qsa_pj_data_not_empty`, `qsa_with_company_partner` |
-    | `PEP_SANCTIONS` | `has_no_pep`, `has_no_sanctions`, `is_on_ofac_sanctions_list`, `has_no_pep_or_sanctions_compliance_owners` |
-    | `ADVERSE_MEDIA` | `has_no_media_exposure` |
-    | `LAWSUITS` | `has_no_processes`, `has_no_criminal_processes`, `has_no_defendant_processes`, `has_arrest_warrant`, `has_clean_criminal_record` |
-    | `DOCUMENT_OCR` | `is_readable`, `has_cpf`, `document_is_known`, `ocr_equals_parameters`, `data_and_document_are_equal`, `cnh_has_valid_date` |
-    | `DOCUMENTSCOPY` | `documentscopy_available`, `documentscopy_approved`, `authentic_document` |
-    | `DOCUMENT_LIVENESS` | `is_document_liveness_screen_photo_doc`, `is_document_liveness_colored_copy_doc`, `is_document_liveness_grayscale_copy_doc` |
-    | `FACEMATCH` | `facematch_has_selfie_photo`, `facematch_is_equal`, `face_and_birthdate_compare` |
-    | `LIVENESS` | `liveness_approved`, `is_not_deepfake` |
-    | `OFFICIAL_BIOMETRICS` | `government_document_available`, `government_document_approved`, `is_biometrics_approved` |
-    | `PROOF_OF_ADDRESS` | `verifai_smart_ocr_address_completeness`, `verifai_smart_ocr_document_holder`, `verifai_smart_ocr_document_validity` |
-
     ## Erros
 
     Todo erro responde `application/problem+json` com `type`, `title`, `status`, `detail`, `code`, `requestId` e `errors` (caminho e mensagem de cada campo em `validation_failed`). Decida pelo `code`, nunca pelo texto.
@@ -2982,8 +2923,6 @@ tags:
 servers:
   - url: https://api.abrirconta.payzu.com.br
     description: Produção
-  - url: https://api.sandbox.abrirconta.payzu.com.br
-    description: "Sandbox: as mesmas rotas, provedores simulados"
 components:
   securitySchemes:
     oauth:

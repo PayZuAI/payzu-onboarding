@@ -332,7 +332,6 @@ func (o *CreateProposalRequestPrefillAddress) UnmarshalJSON(data []byte) (err er
 	varCreateProposalRequestPrefillAddress := _CreateProposalRequestPrefillAddress{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCreateProposalRequestPrefillAddress)
 
 	if err != nil {

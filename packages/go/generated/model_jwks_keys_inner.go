@@ -254,7 +254,6 @@ func (o *JwksKeysInner) UnmarshalJSON(data []byte) (err error) {
 	varJwksKeysInner := _JwksKeysInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varJwksKeysInner)
 
 	if err != nil {

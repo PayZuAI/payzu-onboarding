@@ -251,7 +251,6 @@ func (o *CallbackFaceAuthenticationUpdated) UnmarshalJSON(data []byte) (err erro
 	varCallbackFaceAuthenticationUpdated := _CallbackFaceAuthenticationUpdated{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCallbackFaceAuthenticationUpdated)
 
 	if err != nil {

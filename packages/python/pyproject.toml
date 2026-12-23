@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "payzu-onboarding"
-version = "0.3.0"
+version = "0.3.1"
 description = "SDK de backend da abertura de conta PayZu: propostas, jornada por link ou embutida e callbacks."
 readme = "README.md"
 requires-python = ">=3.10"

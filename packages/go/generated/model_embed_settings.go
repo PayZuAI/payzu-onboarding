@@ -138,7 +138,6 @@ func (o *EmbedSettings) UnmarshalJSON(data []byte) (err error) {
 	varEmbedSettings := _EmbedSettings{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varEmbedSettings)
 
 	if err != nil {
