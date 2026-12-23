@@ -17,6 +17,16 @@ describe('webViewPropsOf', () => {
       assert.throws(() => webViewPropsOf({ url, openExternal: () => undefined }), /não é de app/);
     }
   });
+
+  it('abre a jornada em qualquer domínio do cliente, sem lista de host', () => {
+    for (const host of ['conta.loja.exemplo', 'verificacao.cliente.com.br', 'abrirconta.exemplo.com.br:8443']) {
+      const url = `https://${host}/embed/tok?h=app&s=x`;
+      const props = webViewPropsOf({ url, openExternal: () => assert.fail('saiu da WebView') });
+      assert.deepEqual(props.source, { uri: url });
+      assert.equal(props.onShouldStartLoadWithRequest({ url: `https://${host}/tok`, isTopFrame: true }), true);
+    }
+  });
+
   it('recusa embedUrl de página ou sem assinatura', () => {
     assert.throws(
       () =>

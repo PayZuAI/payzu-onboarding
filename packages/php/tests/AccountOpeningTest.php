@@ -65,6 +65,43 @@ final class AccountOpeningTest extends TestCase
     }
 
     #[Test]
+    public function autenticacao_facial_cria_lista_com_filtros_e_consulta_por_id(): void
+    {
+        $captureUrl = 'https://verificacao.cliente.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=y';
+        $this->api->respond = static fn(RequestInterface $request): array => match (true) {
+            $request->getMethod() === 'POST' => [201, [
+                'id' => 'face_1',
+                'external_id' => 'login-1',
+                'status' => 'pending',
+                'capture_url' => $captureUrl,
+                'expires_at' => '2026-12-16T14:15:00.000Z',
+            ]],
+            $request->getUri()->getQuery() !== '' => [200, ['items' => [], 'next_cursor' => null]],
+            default => [200, FakeApi::face()],
+        };
+        $input = [
+            'external_id' => 'login-1',
+            'tax_id' => '52998224725',
+            'embed' => ['host' => 'app', 'return_url' => 'meuapp://face'],
+        ];
+        $faces = $this->client()->faceAuthentications;
+        self::assertSame($captureUrl, $faces->create($input)->getCaptureUrl());
+        $faces->list(status: 'approved', createdFrom: new \DateTimeImmutable('2026-12-16T00:00:00-03:00'), limit: 10);
+        $face = $faces->get('face_1');
+        self::assertSame('login-1', $face->getExternalId());
+        self::assertSame('52998224725', $face->getTaxId());
+        self::assertSame($input, $this->api->body(0));
+        self::assertSame(
+            [
+                'POST /v1/face/authentications',
+                'GET /v1/face/authentications?status=approved&created_from=2026-12-16T00%3A00%3A00-03%3A00&limit=10',
+                'GET /v1/face/authentications/face_1',
+            ],
+            $this->api->calls(),
+        );
+    }
+
+    #[Test]
     public function documento_sem_proposta_nao_dispara_outra_consulta(): void
     {
         $this->api->respond = static fn(): array => [404, ['code' => 'proposal_not_found', 'status' => 404]];
@@ -127,6 +164,31 @@ final class AccountOpeningTest extends TestCase
         self::assertSame('erp:1', $body['clientCode']);
         self::assertSame('https://erp.exemplo.com.br/callbacks', $body['callbackUrl']);
         self::assertEquals(['terms' => ['accepted' => true]], $body['prefill']);
+    }
+
+    #[Test]
+    public function dominio_proprio_pede_le_e_remove(): void
+    {
+        $domain = ['active' => null, 'pending' => [
+            'host' => 'conta.loja.exemplo',
+            'status' => 'pending_dns',
+            'problem' => 'cname_not_found',
+            'record' => ['type' => 'CNAME', 'name' => 'conta.loja.exemplo', 'value' => '4f1c.dominios.exemplo'],
+            'requested_at' => '2026-12-22T14:00:00.000Z',
+            'last_checked_at' => null,
+        ]];
+        $this->api->respond = static fn(RequestInterface $request): array => $request->getMethod() === 'DELETE' ? [204, null] : [200, $domain];
+        $settings = $this->client()->settings;
+        $settings->updateDomain(['host' => 'conta.loja.exemplo']);
+        $read = $settings->domain();
+        $settings->deleteDomain();
+        self::assertNull($read->getActive());
+        self::assertSame('4f1c.dominios.exemplo', $read->getPending()?->getRecord()->getValue());
+        self::assertSame(
+            ['PUT /v1/settings/domain', 'GET /v1/settings/domain', 'DELETE /v1/settings/domain'],
+            $this->api->calls(),
+        );
+        self::assertSame(['host' => 'conta.loja.exemplo'], $this->api->body(0));
     }
 
     #[Test]

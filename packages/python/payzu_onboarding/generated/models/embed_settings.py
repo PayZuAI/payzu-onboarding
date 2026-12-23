@@ -18,8 +18,7 @@ import pprint
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
-from typing_extensions import Annotated
+from typing import Any, ClassVar, Dict, List
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -28,10 +27,9 @@ class EmbedSettings(BaseModel):
     """
     EmbedSettings
     """ # noqa: E501
-    base_url: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=253)]] = Field(default=None, description="Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.", alias="baseUrl")
     allowed_origins: List[StrictStr] = Field(description="Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida.", alias="allowedOrigins")
     return_urls: List[StrictStr] = Field(description="URLs para as quais um app pode ser devolvido ao fim da jornada embutida; vale por prefixo de caminho.", alias="returnUrls")
-    __properties: ClassVar[List[str]] = ["baseUrl", "allowedOrigins", "returnUrls"]
+    __properties: ClassVar[List[str]] = ["allowedOrigins", "returnUrls"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -84,7 +82,6 @@ class EmbedSettings(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "baseUrl": obj.get("baseUrl"),
             "allowedOrigins": obj.get("allowedOrigins"),
             "returnUrls": obj.get("returnUrls")
         })

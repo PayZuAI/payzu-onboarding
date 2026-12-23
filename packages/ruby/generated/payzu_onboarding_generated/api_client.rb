@@ -34,7 +34,7 @@ module PayZuOnboardingGenerated
     # @option config [Configuration] Configuration for initializing the object, default to Configuration.default
     def initialize(config = Configuration.default)
       @config = config
-      @user_agent = "payzu-onboarding-ruby/0.2.0"
+      @user_agent = "payzu-onboarding-ruby/0.3.1"
       @default_headers = {
         'Content-Type' => 'application/json',
         'User-Agent' => @user_agent
@@ -45,20 +45,38 @@ module PayZuOnboardingGenerated
       @@default ||= ApiClient.new
     end
 
+    DEBUG_OPERATIONS = %i[
+      FaceAuthenticationsApi.create_face_authentication
+      FaceAuthenticationsApi.get_face_authentication
+      FaceAuthenticationsApi.list_face_authentications
+      OAuthApi.exchange_token
+      OAuthApi.get_jwks
+      ProposalsApi.cancel_proposal
+      ProposalsApi.create_proposal
+      ProposalsApi.get_proposal
+      ProposalsApi.get_proposal_journey
+      ProposalsApi.issue_proposal_link
+      ProposalsApi.list_proposal_files
+      ProposalsApi.list_proposals
+      ProposalsApi.lookup_proposal
+      TenantSettingsApi.delete_domain_settings
+      TenantSettingsApi.get_domain_settings
+      TenantSettingsApi.get_embed_settings
+      TenantSettingsApi.update_domain_settings
+      TenantSettingsApi.update_embed_settings
+    ].freeze
+
     # Call an API with given options.
     #
     # @return [Array<(Object, Integer, Hash)>] an array of 3 elements:
     #   the data deserialized from response body (could be nil), response status code and response headers.
     def call_api(http_method, path, opts = {})
       stream = nil
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) if config.debugging
       begin
         response = connection(opts).public_send(http_method.to_sym.downcase) do |req|
           request = build_request(http_method, path, req, opts)
           stream = download_file(request) if opts[:return_type] == 'File' || opts[:return_type] == 'Binary'
-        end
-
-        if config.debugging
-          config.logger.debug "HTTP response body ~BEGIN~\n#{response.body}\n~END~\n"
         end
 
         unless response.success?
@@ -77,6 +95,14 @@ module PayZuOnboardingGenerated
         fail ApiError.new('Connection timed out')
       rescue Faraday::ConnectionFailed
         fail ApiError.new('Connection failed')
+      ensure
+        if started
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
+          operation = DEBUG_OPERATIONS.find { |name| name == opts[:operation] } || :unknown
+          status = response&.status
+          status = 'unknown' unless status.is_a?(Integer) && status.between?(100, 599)
+          config.logger.debug "operation=#{operation} status=#{status} durationMs=#{elapsed}"
+        end
       end
 
       if opts[:return_type] == 'File' || opts[:return_type] == 'Binary'
@@ -110,9 +136,6 @@ module PayZuOnboardingGenerated
 
       if [:post, :patch, :put, :delete].include?(http_method)
         req_body = build_request_body(header_params, form_params, opts[:body])
-        if config.debugging
-          config.logger.debug "HTTP request body param ~BEGIN~\n#{req_body}\n~END~\n"
-        end
       end
       request.headers = header_params
       request.body = req_body

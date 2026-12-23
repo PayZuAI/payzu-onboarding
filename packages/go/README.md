@@ -1,18 +1,18 @@
 # payzu-onboarding (Go)
 
-Use o SDK no servidor para criar propostas, acompanhar a análise e verificar callbacks. Guarde as credenciais no servidor. Entregue o link da jornada apenas ao cliente autenticado.
+Use o SDK no servidor para criar propostas, iniciar autenticações faciais, acompanhar a análise e verificar callbacks. Guarde as credenciais no servidor. Entregue o link da jornada apenas ao cliente autenticado.
 
 ## Instalação
 
 Use Go 1.23 ou superior. Na pasta do seu módulo, execute o comando abaixo. O SDK usa apenas a biblioteca padrão.
 
 ```sh
-go get github.com/PayZuAI/payzu-onboarding/packages/go@v0.2.0
+go get github.com/PayZuAI/payzu-onboarding/packages/go@v0.3.1
 ```
 
 ## Consultar uma proposta
 
-No [sandbox](https://docs.payzu.com.br/docs/onboarding/primeiros-passos), defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
+No servidor, defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
 
 ```go
 package exemplo
@@ -26,7 +26,7 @@ import (
 
 func consultarStatus(ctx context.Context) (string, error) {
 	api, err := onboarding.New(onboarding.Options{
-		BaseURL:  "https://api.sandbox.abrirconta.payzu.com.br",
+		BaseURL:  "https://api.abrirconta.payzu.com.br",
 		Audience: os.Getenv("PAYZU_ONBOARDING_AUDIENCE"),
 		Auth:     onboarding.StaticToken{Source: onboarding.Token(os.Getenv("PAYZU_ONBOARDING_TOKEN"))},
 	})
@@ -85,10 +85,11 @@ Guarde o ID e proteja o link. A consulta não devolve a URL. Se perder o link, u
 
 Para listar propostas em análise ou com pendências, use `api.Proposals.List(ctx, onboarding.ListOptions{Status: []string{"IN_ANALYSIS", "WAITING_DATA"}, Limit: 20})`. A API ordena da mais recente para a mais antiga. Se houver outra página, use `GetNextCursor()` como cursor da próxima consulta.
 
-| Recurso     | Métodos                                                            |
-| ----------- | ------------------------------------------------------------------ |
-| `Proposals` | `Create`, `List`, `Get`, `Journey`, `Files`, `IssueLink`, `Cancel` |
-| `Settings`  | `Embed`, `UpdateEmbed`                                             |
+| Recurso               | Métodos                                                            |
+| --------------------- | ------------------------------------------------------------------ |
+| `Proposals`           | `Create`, `List`, `Get`, `Journey`, `Files`, `IssueLink`, `Cancel` |
+| `FaceAuthentications` | `Create`, `List`, `Get`                                            |
+| `Settings`            | `Embed`, `UpdateEmbed`, `Domain`, `UpdateDomain`, `DeleteDomain`   |
 
 ## Jornada embutida
 
@@ -138,6 +139,48 @@ Confira o erro antes de ler `GetEmbedUrl()` na resposta.
 - No app, substitua a origem por `"host": "app"` dentro de `embed` e use `@payzu/onboarding-react-native`. Na WebView, `returnUrl` é opcional. No navegador externo, use uma URL HTTPS cadastrada como Universal Link ou App Link.
 
 Com `embed`, a resposta traz `delivery = EMBEDDED` e `embedUrl`. A PayZu não envia o link ao titular. Sem `embed`, a resposta traz `delivery = LINK` e `journeyUrl`. A modalidade fica fixa na criação. Ao emitir outro link embutido, você pode indicar outro destino autorizado.
+
+## Autenticação facial
+
+Confira pela face a identidade de quem já é seu cliente, sem criar proposta. A credencial precisa do escopo `face:write` para iniciar e de `face:read` para consultar.
+
+```go
+func iniciarFacial(ctx context.Context, api *onboarding.Client) (*generated.FaceAuthenticationCreated, error) {
+	return api.FaceAuthentications.Create(ctx, generated.CreateFaceAuthenticationRequest{
+		ExternalId: "login:8842",
+		TaxId:      "52998224725",
+		Embed:      &generated.FaceAuthenticationEmbed{Origin: generated.PtrString("https://app.suaempresa.com.br")},
+	})
+}
+```
+
+Confira o erro antes de ler `CaptureUrl` na resposta.
+
+Entregue a `capture_url` pela sessão autenticada do cliente e mantenha o link fora de logs. Ele vale até `expires_at`. Na página, abra com `mountFaceVerification`, de `@payzu/onboarding-web`. No app, com `FaceVerificationView`, dos SDKs de React Native, iOS e Android.
+
+| Onde a captura abre               | O que enviar                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Por link, no navegador do cliente | Nada em `embed`.                                                                                             |
+| Dentro do seu app                 | `embed.host` igual a `app` e, para mostrar **Voltar ao app**, `embed.return_url` cadastrada em `returnUrls`. |
+| Dentro da sua página              | `embed.origin` com uma origem cadastrada em `allowedOrigins`.                                                |
+
+- Escolha um `external_id` por tentativa. Enquanto ela está aberta, repetir o mesmo corpo devolve uma `capture_url` nova, e a anterior deixa de abrir. Mudar os dados ou repetir uma tentativa encerrada gera `409 face_authentication_conflict`.
+- Com `company_tax_id`, a tentativa só é aprovada se a pessoa for sócia ou administradora da empresa.
+- O resultado chega no callback `face_authentication.updated`, que traz `face_authentication` no lugar de `proposal`. Você também pode consultar com `api.FaceAuthentications.Get(ctx, face.Id)`. O `status` termina em `approved`, `rejected`, `expired` ou `canceled`. A tela fechada, por si só, não confirma a aprovação.
+
+## Domínio próprio
+
+Os links da abertura de conta e da autenticação facial podem sair no endereço da sua empresa. Peça um subdomínio seu com uma conta autorizada para `settings:write` e crie no DNS o CNAME que a resposta traz, sem proxy nem CDN na frente.
+
+```go
+func pedirDominio(ctx context.Context, api *onboarding.Client) (*generated.DomainSettings, error) {
+	return api.Settings.UpdateDomain(ctx, generated.UpdateTenantDomainRequest{Host: "conta.suaempresa.com.br"})
+}
+```
+
+O registro a criar está em `Pending.Get().Record`, com `Type`, `Name` e `Value`.
+
+O serviço confere o registro, emite o certificado e passa a gerar os links nesse domínio. Você não muda nada na criação, na página nem no app. Até lá, os links saem no endereço em uso. `api.Settings.Domain(ctx)` mostra o domínio ativo, o que está em ativação e, em `pending.problem`, o que falta. Mantenha o CNAME enquanto houver link enviado. Para voltar ao endereço padrão, use `api.Settings.DeleteDomain(ctx)`.
 
 ## Autenticação
 

@@ -33,6 +33,7 @@ public final class Callbacks {
   public static final Duration DEFAULT_TOLERANCE = Duration.ofMinutes(5);
   private static final String OUT_OF_WINDOW = "Callback com timestamp fora da janela aceita.";
   private static final ObjectMapper JSON = ApiClient.createDefaultObjectMapper();
+  private static final String FACE_UPDATED = "face_authentication.updated";
   private static final Set<String> EVENTS =
       Set.of(
           "proposal.submitted",
@@ -40,7 +41,8 @@ public final class Callbacks {
           "proposal.decided",
           "proposal.kyc_revoked",
           "proposal.closed",
-          "account_opening.delivered");
+          "account_opening.delivered",
+          FACE_UPDATED);
   private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
   private Callbacks() {}
@@ -126,6 +128,7 @@ public final class Callbacks {
     // The revocation carries no status: the proposal's goes in the envelope's summary.
     if (event.equals("proposal.kyc_revoked")) return keepsReasons(data.path("reasons"));
     if (!data.path("status").isTextual()) return false;
+    if (event.equals(FACE_UPDATED)) return isNullableText(data.path("rejection_reason"));
     if (event.equals("proposal.waiting_data"))
       return keepsReasons(data.path("reasons")) && allTextual(data.path("steps"));
     if (event.equals("account_opening.delivered")) {
@@ -141,6 +144,17 @@ public final class Callbacks {
           && keepsHolder(data.path("holder"));
     }
     return true;
+  }
+
+  /** The face authentication as its read answers it. */
+  private static boolean keepsFaceAuthentication(JsonNode face) {
+    JsonNode finishedAt = face.path("finished_at");
+    return face.path("id").isTextual()
+        && face.path("external_id").isTextual()
+        && face.path("status").isTextual()
+        && isNullableText(face.path("tax_id"))
+        && isNullableText(face.path("rejection_reason"))
+        && (finishedAt.isNull() || finishedAt.isTextual());
   }
 
   private static boolean keepsHolder(JsonNode holder) {
@@ -172,7 +186,10 @@ public final class Callbacks {
     return true;
   }
 
-  /** What every event promises, known or not. */
+  /**
+   * What every event promises, known or not: the face authentication has no proposal behind it,
+   * every other event has.
+   */
   private static boolean keepsEnvelope(JsonNode tree) {
     return tree != null
         && tree.isObject()
@@ -180,7 +197,9 @@ public final class Callbacks {
         && tree.path("id").isTextual()
         && tree.path("occurredAt").isTextual()
         && tree.path("attempt").isInt()
-        && tree.path("proposal").path("id").isTextual()
+        && (FACE_UPDATED.equals(tree.path("event").textValue())
+            ? keepsFaceAuthentication(tree.path("face_authentication"))
+            : tree.path("proposal").path("id").isTextual())
         && tree.path("data").isObject();
   }
 

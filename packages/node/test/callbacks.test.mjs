@@ -116,6 +116,50 @@ describe('verifyCallback', () => {
     assert.deepEqual(envelope.data, { status: 'DELIVERED', bankReference: 'prop_1', account, holder });
   });
 
+  it('aceita o resultado da autenticação facial, que não tem proposta, e recusa o que foge do formato dela', () => {
+    const face = {
+      id: 'face_1',
+      external_id: 'login-1',
+      status: 'approved',
+      tax_id: '52998224725',
+      rejection_reason: null,
+      finished_at: '2026-10-09T11:59:58.000Z',
+    };
+    const updated = {
+      id: 'cb_2',
+      event: 'face_authentication.updated',
+      occurredAt: '2026-10-09T11:59:58.000Z',
+      attempt: 1,
+      face_authentication: face,
+      data: { status: 'approved', rejection_reason: null },
+    };
+    const verify = (payload) => {
+      const signed = JSON.stringify(payload);
+      const headers = headersOf(signCallback(SECRET, timestamp, signed));
+      return verifyCallback({ headers, body: signed, secret: SECRET, now: NOW });
+    };
+    const envelope = verify(updated);
+    assert.equal(isKnownCallback(envelope), true);
+    assert.deepEqual(envelope, updated);
+    const canceled = {
+      ...updated,
+      face_authentication: { ...face, status: 'canceled', tax_id: null, company_tax_id: null, rejection_reason: 'x' },
+      data: { status: 'canceled', rejection_reason: 'x' },
+    };
+    assert.deepEqual(verify(canceled), canceled);
+    for (const malformed of [
+      { ...updated, face_authentication: undefined, proposal: { id: 'prop_1' } },
+      { ...updated, face_authentication: { ...face, external_id: undefined } },
+      { ...updated, face_authentication: { ...face, status: 'APPROVED' } },
+      { ...updated, face_authentication: { ...face, tax_id: undefined } },
+      { ...updated, face_authentication: { ...face, finished_at: 'ontem' } },
+      { ...updated, data: { status: 'pending', rejection_reason: null } },
+      { ...updated, data: { status: 'approved' } },
+    ]) {
+      assert.throws(() => verify(malformed), /fora do formato/, JSON.stringify(malformed));
+    }
+  });
+
   it('aceita a revogação do KYC (proposal.kyc_revoked) com os motivos', () => {
     const reasons = [{ code: '50', description: 'Documento ilegível' }];
     const revoked = JSON.stringify({

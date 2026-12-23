@@ -35,9 +35,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(OauthToken, Integer, Hash)>] OauthToken data, response status code and response headers
     def exchange_token_with_http_info(token_exchange_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: OAuthApi.exchange_token ...'
-      end
       # verify the required parameter 'token_exchange_request' is set
       if @api_client.config.client_side_validation && token_exchange_request.nil?
         fail ArgumentError, "Missing the required parameter 'token_exchange_request' when calling OAuthApi.exchange_token"
@@ -81,9 +78,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: OAuthApi#exchange_token\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -101,9 +95,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(Jwks, Integer, Hash)>] Jwks data, response status code and response headers
     def get_jwks_with_http_info(opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: OAuthApi.get_jwks ...'
-      end
       # resource path
       local_var_path = '/.well-known/jwks.json'
 
@@ -138,9 +129,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: OAuthApi#get_jwks\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
   end

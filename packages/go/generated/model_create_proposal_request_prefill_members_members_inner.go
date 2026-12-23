@@ -356,7 +356,6 @@ func (o *CreateProposalRequestPrefillMembersMembersInner) UnmarshalJSON(data []b
 	varCreateProposalRequestPrefillMembersMembersInner := _CreateProposalRequestPrefillMembersMembersInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varCreateProposalRequestPrefillMembersMembersInner)
 
 	if err != nil {

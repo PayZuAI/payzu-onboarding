@@ -138,7 +138,6 @@ func (o *OauthError) UnmarshalJSON(data []byte) (err error) {
 	varOauthError := _OauthError{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varOauthError)
 
 	if err != nil {

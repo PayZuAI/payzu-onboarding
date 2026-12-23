@@ -11,7 +11,7 @@ from .auth import Auth, TokenProvider, access_token_provider
 from .errors import AccountOpeningError
 from .generated.api_client import ApiClient
 from .generated.configuration import AuthSettings, Configuration
-from .resources import ProposalsResource, SettingsResource
+from .resources import FaceAuthenticationsResource, ProposalsResource, SettingsResource
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
 
@@ -85,4 +85,5 @@ class AccountOpening:
         )
         self.api: ApiClient = _GuardedApiClient(_TokenConfiguration(host, self.token))
         self.proposals = ProposalsResource(self.api, timeout)
+        self.face_authentications = FaceAuthenticationsResource(self.api, timeout)
         self.settings = SettingsResource(self.api, timeout)

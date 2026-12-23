@@ -14,6 +14,7 @@ from typing import Any
 from .errors import AccountOpeningError
 from .generated.models.callback_account_opening_delivered import CallbackAccountOpeningDelivered
 from .generated.models.callback_envelope import CallbackEnvelope
+from .generated.models.callback_face_authentication_updated import CallbackFaceAuthenticationUpdated
 from .generated.models.callback_proposal_closed import CallbackProposalClosed
 from .generated.models.callback_proposal_decided import CallbackProposalDecided
 from .generated.models.callback_proposal_kyc_revoked import CallbackProposalKycRevoked
@@ -42,6 +43,7 @@ CallbackEvent = (
     | CallbackProposalKycRevoked
     | CallbackProposalClosed
     | CallbackAccountOpeningDelivered
+    | CallbackFaceAuthenticationUpdated
 )
 KNOWN_EVENTS = frozenset(
     {
@@ -51,6 +53,7 @@ KNOWN_EVENTS = frozenset(
         "proposal.kyc_revoked",
         "proposal.closed",
         "account_opening.delivered",
+        "face_authentication.updated",
     }
 )
 

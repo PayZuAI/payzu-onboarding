@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PayZu\Onboarding;
 
 use PayZu\Onboarding\Generated\Model\CallbackAccountOpeningDelivered;
+use PayZu\Onboarding\Generated\Model\CallbackFaceAuthenticationUpdated;
 use PayZu\Onboarding\Generated\Model\CallbackProposalClosed;
 use PayZu\Onboarding\Generated\Model\CallbackProposalDecided;
 use PayZu\Onboarding\Generated\Model\CallbackProposalKycRevoked;
@@ -32,6 +33,7 @@ final class Callbacks
         'proposal.kyc_revoked' => CallbackProposalKycRevoked::class,
         'proposal.closed' => CallbackProposalClosed::class,
         'account_opening.delivered' => CallbackAccountOpeningDelivered::class,
+        'face_authentication.updated' => CallbackFaceAuthenticationUpdated::class,
     ];
 
     /** `sha256=` + HMAC-SHA256 de `<timestamp>.<corpo>`: o que a API manda em `X-Callback-Signature`. */
@@ -52,7 +54,7 @@ final class Callbacks
         string $secret,
         int $toleranceSeconds = self::DEFAULT_TOLERANCE_SECONDS,
         ?int $now = null,
-    ): CallbackProposalSubmitted|CallbackProposalWaitingData|CallbackProposalDecided|CallbackProposalKycRevoked|CallbackProposalClosed|CallbackAccountOpeningDelivered|UnknownCallback {
+    ): CallbackProposalSubmitted|CallbackProposalWaitingData|CallbackProposalDecided|CallbackProposalKycRevoked|CallbackProposalClosed|CallbackAccountOpeningDelivered|CallbackFaceAuthenticationUpdated|UnknownCallback {
         if ($secret === '') {
             throw self::refusal('Informe o segredo do callback.');
         }
@@ -73,7 +75,7 @@ final class Callbacks
 
     private static function eventOf(
         string $body,
-    ): CallbackProposalSubmitted|CallbackProposalWaitingData|CallbackProposalDecided|CallbackProposalKycRevoked|CallbackProposalClosed|CallbackAccountOpeningDelivered|UnknownCallback {
+    ): CallbackProposalSubmitted|CallbackProposalWaitingData|CallbackProposalDecided|CallbackProposalKycRevoked|CallbackProposalClosed|CallbackAccountOpeningDelivered|CallbackFaceAuthenticationUpdated|UnknownCallback {
         try {
             $data = json_decode($body, false, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $error) {
@@ -97,7 +99,8 @@ final class Callbacks
             || $model instanceof CallbackProposalDecided
             || $model instanceof CallbackProposalKycRevoked
             || $model instanceof CallbackProposalClosed
-            || $model instanceof CallbackAccountOpeningDelivered;
+            || $model instanceof CallbackAccountOpeningDelivered
+            || $model instanceof CallbackFaceAuthenticationUpdated;
         if (!$known || Contract::problemsOf($model) !== []) {
             throw self::refusal(self::MALFORMED);
         }

@@ -466,7 +466,6 @@ func (o *ProposalPageItemsInner) UnmarshalJSON(data []byte) (err error) {
 	varProposalPageItemsInner := _ProposalPageItemsInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varProposalPageItemsInner)
 
 	if err != nil {

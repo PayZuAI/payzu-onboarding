@@ -2,6 +2,40 @@
 
 Uma versão de desenvolvimento para todos os pacotes de abertura de conta (`@payzu/onboarding`, `@payzu/onboarding-web`, `@payzu/onboarding-react-native`). O número fica em `VERSION`; `node scripts/set-version.mjs X.Y.Z` o grava em todos os manifestos.
 
+## 0.3.1
+
+### Correções
+
+- android, ios e react-native: depois de um `error` da página, sair da verificação facial não cancela mais a tentativa no servidor. A captura pode já ter sido enviada: consulte o resultado no seu servidor.
+- go: um campo novo na resposta da API não derruba mais a chamada. Antes, o cliente recusava qualquer campo que a versão dele não conhecia.
+- react-native: no Android, abrir a verificação facial a partir de um link ou de um aviso, com o app já aberto, não cancela mais a tentativa que acabou de começar.
+- web: se a página do `iframe` não responde em 30 s, o SDK entrega `error` com `code: 'page_load_timeout'`. Antes, com o serviço fora do ar, a sua página não recebia aviso nenhum.
+- O endereço de sandbox sai do contrato, dos exemplos e da coleção Postman, porque o ambiente foi desligado. No exemplo de backend, `criar` e `facial` passam a exigir o documento.
+- android: girar a tela durante a verificação facial não encerra mais a tentativa. O SDK só avisa o cancelamento quando o app sai da tela de verdade.
+
+## 0.3.0
+
+### Novo
+
+- Autenticação facial avulsa, sem proposta. Os SDKs de servidor ganham `faceAuthentications` (`create`, `list` e `get`; `face_authentications` em Python e Ruby, `FaceAuthentications` em Go, `faceAuthentications()` em Java), sobre `POST` e `GET /v1/face/authentications` e `GET /v1/face/authentications/{id}`, com os escopos `face:write` e `face:read`. A `capture_url` abre no navegador, na página (`embed.origin`) ou no app (`embed.host = 'app'`).
+- Callback `face_authentication.updated` nos tipos e nos verificadores de todas as linguagens. Ele traz `face_authentication` no lugar de `proposal`. A versão 0.2.0 recusa esse evento: atualize o SDK do servidor antes de usar a autenticação facial.
+- web: `mountFaceVerification` e o componente `FaceVerificationFrame` (`@payzu/onboarding-web/react`).
+- react-native: `FaceVerificationView` e `useFaceVerification`. Sair da tela ou mandar o app para segundo plano encerra a tentativa, como no Android.
+- Domínio próprio: `settings.domain`, `settings.updateDomain` e `settings.deleteDomain` (com o nome de cada linguagem) pedem, leem e removem o domínio em que os links saem. Os SDKs de página e de app abrem o link em qualquer domínio, sem opção nova.
+- Coleção Postman com as rotas da autenticação facial e do domínio próprio.
+- Exemplos: `facial`, `facial-status` e `dominio` no backend, e a verificação facial na página e no app Expo.
+
+### Mudanças incompatíveis
+
+- node: em `VerifiedCallback`, `proposal` só existe depois de conferir o `event`, porque `face_authentication.updated` não tem proposta. Quem lia `envelope.proposal` antes do `switch` precisa mover a leitura para dentro dele.
+- `baseUrl` sai de `settings/embed` (leitura e gravação): o domínio dos links agora é pedido em `settings/domain`, que confere o DNS e emite o certificado. Mandar `baseUrl` responde `400`.
+- web e react-native: as mensagens de link recusado falam em "link", e não mais em `embedUrl`, porque valem também para a `capture_url`.
+
+### Correções
+
+- Python e PHP: os filtros de data da lista saem em ISO 8601 na consulta.
+- Go e Ruby: com a depuração ligada, o cliente registra só operação, status HTTP e duração. Antes, cabeçalhos e corpos saíam inteiros no log, com o token de acesso e os dados do titular.
+
 ## 0.2.0
 
 ### Consulta de propostas e integração nativa

@@ -90,16 +90,12 @@ type Configuration struct {
 func NewConfiguration() *Configuration {
 	cfg := &Configuration{
 		DefaultHeader: make(map[string]string),
-		UserAgent:     "payzu-onboarding-go/0.2.0",
+		UserAgent:     "payzu-onboarding-go/0.3.1",
 		Debug:         false,
 		Servers: ServerConfigurations{
 			{
 				URL:         "https://api.abrirconta.payzu.com.br",
 				Description: "Produção",
-			},
-			{
-				URL:         "https://api.sandbox.abrirconta.payzu.com.br",
-				Description: "Sandbox: as mesmas rotas, provedores simulados",
 			},
 		},
 		OperationServers: map[string]ServerConfigurations{},

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PayZuAI/payzu-onboarding/packages/go/generated"
 )
@@ -89,6 +90,52 @@ func TestMontaRotaQueryEBearerDasLeituras(t *testing.T) {
 	}
 	if !strings.HasPrefix(calls[0].Header.Get("User-Agent"), "payzu-onboarding-go/") {
 		t.Fatalf("user agent: %s", calls[0].Header.Get("User-Agent"))
+	}
+}
+
+func TestAutenticacaoFacialCriaListaComFiltrosEConsultaPorID(t *testing.T) {
+	const captureURL = "https://verificacao.cliente.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=y"
+	api := newFakeAPI(t, func(call recordedCall) (int, any) {
+		switch {
+		case call.Method == http.MethodPost:
+			return http.StatusCreated, map[string]any{
+				"id": "face_1", "external_id": "login-1", "status": "pending", "capture_url": captureURL,
+				"expires_at": "2026-12-16T14:15:00.000Z",
+			}
+		case strings.Contains(call.Path, "?"):
+			return http.StatusOK, map[string]any{"items": []any{}, "next_cursor": nil}
+		}
+		return http.StatusOK, faceAnswer
+	})
+	client := staticClient(t, api.URL)
+	ctx := context.Background()
+	created, err := client.FaceAuthentications.Create(ctx, generated.CreateFaceAuthenticationRequest{
+		ExternalId: "login-1", TaxId: "52998224725",
+		Embed: &generated.FaceAuthenticationEmbed{Host: generated.PtrString("app"), ReturnUrl: generated.PtrString("meuapp://face")},
+	})
+	if err != nil || created.CaptureUrl != captureURL {
+		t.Fatalf("criação: %+v %v", created, err)
+	}
+	if _, err := client.FaceAuthentications.List(ctx, FaceAuthenticationListOptions{
+		Status: "approved", CreatedFrom: time.Date(2026, 12, 16, 0, 0, 0, 0, time.FixedZone("BRT", -3*60*60)), Limit: 10,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	face, err := client.FaceAuthentications.Get(ctx, "face_1")
+	if err != nil || face.ExternalId != "login-1" || face.GetTaxId() != "52998224725" {
+		t.Fatalf("consulta: %+v %v", face, err)
+	}
+	paths := []string{}
+	for _, call := range api.recorded() {
+		paths = append(paths, call.Method+" "+call.Path)
+	}
+	want := []string{
+		"POST /v1/face/authentications",
+		"GET /v1/face/authentications?created_from=2026-12-16T00%3A00%3A00-03%3A00&limit=10&status=approved",
+		"GET /v1/face/authentications/face_1",
+	}
+	if strings.Join(paths, ",") != strings.Join(want, ",") {
+		t.Fatalf("rotas: %v", paths)
 	}
 }
 
@@ -206,6 +253,41 @@ func TestJornadaEmbutidaCadastroCriacaoELinkNovo(t *testing.T) {
 	linkEmbed, ok := calls[3].Body["embed"].(map[string]any)
 	if !ok || linkEmbed["host"] != "app" {
 		t.Fatalf("corpo do link: %v", calls[3].Body)
+	}
+}
+
+func TestDominioProprioPedeLeERemove(t *testing.T) {
+	api := newFakeAPI(t, func(call recordedCall) (int, any) {
+		if call.Method == http.MethodDelete {
+			return http.StatusNoContent, nil
+		}
+		return http.StatusOK, domainAnswer
+	})
+	settings := staticClient(t, api.URL).Settings
+	ctx := context.Background()
+	if _, err := settings.UpdateDomain(ctx, *generated.NewUpdateTenantDomainRequest("conta.loja.exemplo")); err != nil {
+		t.Fatal(err)
+	}
+	read, err := settings.Domain(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pending := read.Pending.Get(); read.Active.Get() != nil || pending == nil || pending.Record.Value != "4f1c.dominios.exemplo" {
+		t.Fatalf("domínio: %+v", read)
+	}
+	if err := settings.DeleteDomain(ctx); err != nil {
+		t.Fatal(err)
+	}
+	calls := api.recorded()
+	routes := []string{}
+	for _, call := range calls {
+		routes = append(routes, call.Method+" "+call.Path)
+	}
+	if strings.Join(routes, ",") != "PUT /v1/settings/domain,GET /v1/settings/domain,DELETE /v1/settings/domain" {
+		t.Fatalf("rotas: %v", routes)
+	}
+	if calls[0].Body["host"] != "conta.loja.exemplo" {
+		t.Fatalf("corpo do pedido: %v", calls[0].Body)
 	}
 }
 

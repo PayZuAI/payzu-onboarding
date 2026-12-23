@@ -64,7 +64,8 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         'occurredAt' => '\DateTime',
         'attempt' => 'int',
         'proposal' => '\PayZu\Onboarding\Generated\Model\ProposalSummary',
-        'data' => '\PayZu\Onboarding\Generated\Model\CallbackAccountOpeningDeliveredData'
+        'data' => '\PayZu\Onboarding\Generated\Model\CallbackFaceAuthenticationUpdatedData',
+        'faceAuthentication' => '\PayZu\Onboarding\Generated\Model\FaceAuthentication'
     ];
 
     /**
@@ -80,7 +81,8 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         'occurredAt' => 'date-time',
         'attempt' => null,
         'proposal' => null,
-        'data' => null
+        'data' => null,
+        'faceAuthentication' => null
     ];
 
     /**
@@ -94,7 +96,8 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         'occurredAt' => false,
         'attempt' => false,
         'proposal' => false,
-        'data' => false
+        'data' => false,
+        'faceAuthentication' => false
     ];
 
     /**
@@ -188,7 +191,8 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         'occurredAt' => 'occurredAt',
         'attempt' => 'attempt',
         'proposal' => 'proposal',
-        'data' => 'data'
+        'data' => 'data',
+        'faceAuthentication' => 'face_authentication'
     ];
 
     /**
@@ -202,7 +206,8 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         'occurredAt' => 'setOccurredAt',
         'attempt' => 'setAttempt',
         'proposal' => 'setProposal',
-        'data' => 'setData'
+        'data' => 'setData',
+        'faceAuthentication' => 'setFaceAuthentication'
     ];
 
     /**
@@ -216,7 +221,8 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         'occurredAt' => 'getOccurredAt',
         'attempt' => 'getAttempt',
         'proposal' => 'getProposal',
-        'data' => 'getData'
+        'data' => 'getData',
+        'faceAuthentication' => 'getFaceAuthentication'
     ];
 
     /**
@@ -260,7 +266,7 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         return self::$openAPIModelName;
     }
 
-    public const EVENT_ACCOUNT_OPENING_DELIVERED = 'account_opening.delivered';
+    public const EVENT_FACE_AUTHENTICATION_UPDATED = 'face_authentication.updated';
 
     /**
      * Gets allowable values of the enum
@@ -270,7 +276,7 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
     public function getEventAllowableValues()
     {
         return [
-            self::EVENT_ACCOUNT_OPENING_DELIVERED,
+            self::EVENT_FACE_AUTHENTICATION_UPDATED,
         ];
     }
 
@@ -295,6 +301,7 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
         $this->setIfExists('attempt', $data ?? [], null);
         $this->setIfExists('proposal', $data ?? [], null);
         $this->setIfExists('data', $data ?? [], null);
+        $this->setIfExists('faceAuthentication', $data ?? [], null);
 
         // Initialize discriminator property with the model name.
         $this->container['event'] = static::$openAPIModelName;
@@ -499,7 +506,7 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets data
      *
-     * @return \PayZu\Onboarding\Generated\Model\CallbackAccountOpeningDeliveredData
+     * @return \PayZu\Onboarding\Generated\Model\CallbackFaceAuthenticationUpdatedData
      */
     public function getData()
     {
@@ -509,7 +516,7 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets data
      *
-     * @param \PayZu\Onboarding\Generated\Model\CallbackAccountOpeningDeliveredData $data data
+     * @param \PayZu\Onboarding\Generated\Model\CallbackFaceAuthenticationUpdatedData $data data
      *
      * @return self
      */
@@ -519,6 +526,33 @@ class CallbackEnvelope implements ModelInterface, ArrayAccess, \JsonSerializable
             throw new \InvalidArgumentException('non-nullable data cannot be null');
         }
         $this->container['data'] = $data;
+
+        return $this;
+    }
+
+    /**
+     * Gets faceAuthentication
+     *
+     * @return \PayZu\Onboarding\Generated\Model\FaceAuthentication
+     */
+    public function getFaceAuthentication()
+    {
+        return $this->container['faceAuthentication'];
+    }
+
+    /**
+     * Sets faceAuthentication
+     *
+     * @param \PayZu\Onboarding\Generated\Model\FaceAuthentication $faceAuthentication faceAuthentication
+     *
+     * @return self
+     */
+    public function setFaceAuthentication($faceAuthentication)
+    {
+        if (is_null($faceAuthentication)) {
+            throw new \InvalidArgumentException('non-nullable faceAuthentication cannot be null');
+        }
+        $this->container['faceAuthentication'] = $faceAuthentication;
 
         return $this;
     }

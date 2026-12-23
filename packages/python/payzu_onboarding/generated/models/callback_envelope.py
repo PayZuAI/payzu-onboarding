@@ -19,6 +19,7 @@ import pprint
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, field_validator
 from typing import Any, List, Optional
 from payzu_onboarding.generated.models.callback_account_opening_delivered import CallbackAccountOpeningDelivered
+from payzu_onboarding.generated.models.callback_face_authentication_updated import CallbackFaceAuthenticationUpdated
 from payzu_onboarding.generated.models.callback_proposal_closed import CallbackProposalClosed
 from payzu_onboarding.generated.models.callback_proposal_decided import CallbackProposalDecided
 from payzu_onboarding.generated.models.callback_proposal_kyc_revoked import CallbackProposalKycRevoked
@@ -28,7 +29,7 @@ from pydantic import StrictStr, Field
 from typing import Union, List, Set, Optional, Dict
 from typing_extensions import Literal, Self
 
-CALLBACKENVELOPE_ONE_OF_SCHEMAS = ["CallbackAccountOpeningDelivered", "CallbackProposalClosed", "CallbackProposalDecided", "CallbackProposalKycRevoked", "CallbackProposalSubmitted", "CallbackProposalWaitingData"]
+CALLBACKENVELOPE_ONE_OF_SCHEMAS = ["CallbackAccountOpeningDelivered", "CallbackFaceAuthenticationUpdated", "CallbackProposalClosed", "CallbackProposalDecided", "CallbackProposalKycRevoked", "CallbackProposalSubmitted", "CallbackProposalWaitingData"]
 
 class CallbackEnvelope(BaseModel):
     """
@@ -46,8 +47,10 @@ class CallbackEnvelope(BaseModel):
     oneof_schema_5_validator: Optional[CallbackProposalClosed] = None
     # data type: CallbackAccountOpeningDelivered
     oneof_schema_6_validator: Optional[CallbackAccountOpeningDelivered] = None
-    actual_instance: Optional[Union[CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData]] = None
-    one_of_schemas: Set[str] = { "CallbackAccountOpeningDelivered", "CallbackProposalClosed", "CallbackProposalDecided", "CallbackProposalKycRevoked", "CallbackProposalSubmitted", "CallbackProposalWaitingData" }
+    # data type: CallbackFaceAuthenticationUpdated
+    oneof_schema_7_validator: Optional[CallbackFaceAuthenticationUpdated] = None
+    actual_instance: Optional[Union[CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData]] = None
+    one_of_schemas: Set[str] = { "CallbackAccountOpeningDelivered", "CallbackFaceAuthenticationUpdated", "CallbackProposalClosed", "CallbackProposalDecided", "CallbackProposalKycRevoked", "CallbackProposalSubmitted", "CallbackProposalWaitingData" }
 
     model_config = ConfigDict(
         validate_assignment=True,
@@ -103,12 +106,17 @@ class CallbackEnvelope(BaseModel):
             error_messages.append(f"Error! Input type `{type(v)}` is not `CallbackAccountOpeningDelivered`")
         else:
             match += 1
+        # validate data type: CallbackFaceAuthenticationUpdated
+        if not isinstance(v, CallbackFaceAuthenticationUpdated):
+            error_messages.append(f"Error! Input type `{type(v)}` is not `CallbackFaceAuthenticationUpdated`")
+        else:
+            match += 1
         if match > 1:
             # more than 1 match
-            raise ValueError("Multiple matches found when setting `actual_instance` in CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
+            raise ValueError("Multiple matches found when setting `actual_instance` in CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
         elif match == 0:
             # no match
-            raise ValueError("No match found when setting `actual_instance` in CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
+            raise ValueError("No match found when setting `actual_instance` in CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
         else:
             return v
 
@@ -131,6 +139,11 @@ class CallbackEnvelope(BaseModel):
         # check if data type is `CallbackAccountOpeningDelivered`
         if _data_type == "account_opening.delivered":
             instance.actual_instance = CallbackAccountOpeningDelivered.from_json(json_str)
+            return instance
+
+        # check if data type is `CallbackFaceAuthenticationUpdated`
+        if _data_type == "face_authentication.updated":
+            instance.actual_instance = CallbackFaceAuthenticationUpdated.from_json(json_str)
             return instance
 
         # check if data type is `CallbackProposalClosed`
@@ -194,13 +207,19 @@ class CallbackEnvelope(BaseModel):
             match += 1
         except (ValidationError, ValueError) as e:
             error_messages.append(str(e))
+        # deserialize data into CallbackFaceAuthenticationUpdated
+        try:
+            instance.actual_instance = CallbackFaceAuthenticationUpdated.from_json(json_str)
+            match += 1
+        except (ValidationError, ValueError) as e:
+            error_messages.append(str(e))
 
         if match > 1:
             # more than 1 match
-            raise ValueError("Multiple matches found when deserializing the JSON string into CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
+            raise ValueError("Multiple matches found when deserializing the JSON string into CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
         elif match == 0:
             # no match
-            raise ValueError("No match found when deserializing the JSON string into CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
+            raise ValueError("No match found when deserializing the JSON string into CallbackEnvelope with oneOf schemas: CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData. Details: " + ", ".join(error_messages))
         else:
             return instance
 
@@ -214,7 +233,7 @@ class CallbackEnvelope(BaseModel):
         else:
             return json.dumps(self.actual_instance)
 
-    def to_dict(self) -> Optional[Union[Dict[str, Any], CallbackAccountOpeningDelivered, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData]]:
+    def to_dict(self) -> Optional[Union[Dict[str, Any], CallbackAccountOpeningDelivered, CallbackFaceAuthenticationUpdated, CallbackProposalClosed, CallbackProposalDecided, CallbackProposalKycRevoked, CallbackProposalSubmitted, CallbackProposalWaitingData]]:
         """Returns the dict representation of the actual instance"""
         if self.actual_instance is None:
             return None

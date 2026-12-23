@@ -4,10 +4,11 @@ import json
 from typing import Any
 
 import pytest
-from conftest import SUMMARY
+from conftest import FACE, SUMMARY
 
 from payzu_onboarding import AccountOpeningError, UnknownCallback, sign_callback, verify_callback
 from payzu_onboarding.generated.models import (
+    CallbackFaceAuthenticationUpdated,
     CallbackProposalDecided,
     CallbackProposalKycRevoked,
     CallbackProposalWaitingData,
@@ -40,6 +41,28 @@ def test_aceita_a_entrega_assinada_e_devolve_o_evento_no_tipo_dele() -> None:
     assert isinstance(event, CallbackProposalDecided)
     assert event.data.status == "APPROVED"
     assert event.proposal.id == "prop_1"
+
+
+def test_aceita_o_resultado_da_autenticacao_facial_que_nao_tem_proposta() -> None:
+    updated = {
+        "id": "cb_2",
+        "event": "face_authentication.updated",
+        "occurredAt": "2026-10-09T11:59:58.000Z",
+        "attempt": 1,
+        "face_authentication": FACE,
+        "data": {"status": "approved", "rejection_reason": None},
+    }
+    event = verify(updated)
+    assert isinstance(event, CallbackFaceAuthenticationUpdated)
+    assert (event.face_authentication.external_id, event.data.status) == ("login-1", "approved")
+    malformed: list[dict[str, Any]] = [
+        {**updated, "face_authentication": None, "proposal": SUMMARY},
+        {**updated, "face_authentication": {**FACE, "external_id": None}},
+        {**updated, "data": {"rejection_reason": None}},
+    ]
+    for body in malformed:
+        with pytest.raises(AccountOpeningError, match="fora do formato"):
+            verify(body)
 
 
 def test_recusa_assinatura_que_nao_confere_ou_ausente() -> None:

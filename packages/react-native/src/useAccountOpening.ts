@@ -1,9 +1,8 @@
-import { useRef, useState } from 'react';
 import type { AccountOpeningEvent } from './bridge.js';
 import type { AccountOpeningLoadError } from './load-error.js';
 import type { ReturnHint } from './navigation.js';
+import { useEmbeddedSession, type SessionPhase } from './session.js';
 import { useLatest } from './use-latest.js';
-import { assertAppEmbedUrl } from './webview-props.js';
 
 export interface AccountOpeningSession {
   // The `embedUrl` your backend got from the API.
@@ -11,8 +10,8 @@ export interface AccountOpeningSession {
   proposalId?: string;
 }
 
-export type AccountOpeningStatus =
-  'idle' | 'loading' | 'open' | 'submitted' | 'decided' | 'closed' | 'returned' | 'error';
+type JourneyStatus = 'submitted' | 'decided' | 'closed' | 'returned';
+export type AccountOpeningStatus = SessionPhase | JourneyStatus;
 
 export interface UseAccountOpeningOptions {
   // Asks your backend for a session: it creates the proposal (or issues a fresh link) and gives the URL back.
@@ -45,7 +44,7 @@ export interface AccountOpeningController {
   } | null;
 }
 
-const STATUS_BY_EVENT: Partial<Record<AccountOpeningEvent['type'], AccountOpeningStatus>> = {
+const STATUS_BY_EVENT: Partial<Record<AccountOpeningEvent['type'], JourneyStatus>> = {
   submitted: 'submitted',
   decided: 'decided',
   closed: 'closed',
@@ -54,60 +53,25 @@ const STATUS_BY_EVENT: Partial<Record<AccountOpeningEvent['type'], AccountOpenin
 // The state of one journey on screen, the way a payment sheet is driven: `present()` fetches the session and
 // opens; events move `status`; `dismiss()` closes. The proposal's outcome still comes to your backend by callback.
 export const useAccountOpening = (options: UseAccountOpeningOptions): AccountOpeningController => {
-  const [status, setStatus] = useState<AccountOpeningStatus>('idle');
-  const [session, setSession] = useState<AccountOpeningSession | null>(null);
-  const [lastEvent, setLastEvent] = useState<AccountOpeningEvent | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [loadError, setLoadError] = useState<AccountOpeningLoadError | null>(null);
+  const opening = useEmbeddedSession<AccountOpeningSession, AccountOpeningEvent, JourneyStatus>(options.fetchSession);
+  const { status, session, lastEvent, error, loadError, present, dismiss, reset } = opening;
   const onEvent = useLatest(options.onEvent);
-  const fetchSession = useLatest(options.fetchSession);
-  // A session fetched for a screen the user already closed, or superseded by a newer `present()`, is dropped.
-  const generation = useRef(0);
-
-  const present = async (): Promise<void> => {
-    const current = (generation.current += 1);
-    setStatus('loading');
-    setSession(null);
-    setLastEvent(null);
-    setError(null);
-    setLoadError(null);
-    try {
-      const next = await fetchSession.current();
-      assertAppEmbedUrl(next.url);
-      if (generation.current !== current) return;
-      setSession(next);
-      setStatus('open');
-    } catch (cause) {
-      if (generation.current !== current) return;
-      setSession(null);
-      setError(cause);
-      setStatus('error');
-    }
-  };
-
-  const dismiss = (): void => {
-    generation.current += 1;
-    setSession(null);
-    setStatus('idle');
-  };
-
-  const reset = (): void => {
-    dismiss();
-    setLastEvent(null);
-    setError(null);
-    setLoadError(null);
-  };
 
   // Plain functions: the view keeps the latest handlers in refs, so a stable identity buys nothing here.
   const handleEvent = (event: AccountOpeningEvent): void => {
-    setLastEvent(event);
+    opening.setLastEvent(event);
     const next = STATUS_BY_EVENT[event.type];
-    if (next) setStatus(next);
+    if (next) opening.setStatus(next);
     onEvent.current?.(event);
   };
 
   const viewProps = session
-    ? { url: session.url, onEvent: handleEvent, onReturn: () => setStatus('returned'), onLoadError: setLoadError }
+    ? {
+        url: session.url,
+        onEvent: handleEvent,
+        onReturn: () => opening.setStatus('returned'),
+        onLoadError: opening.setLoadError,
+      }
     : null;
 
   return { status, session, lastEvent, error, loadError, present, dismiss, retry: present, reset, viewProps };

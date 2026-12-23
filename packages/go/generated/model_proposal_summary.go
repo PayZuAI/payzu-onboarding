@@ -466,7 +466,6 @@ func (o *ProposalSummary) UnmarshalJSON(data []byte) (err error) {
 	varProposalSummary := _ProposalSummary{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varProposalSummary)
 
 	if err != nil {

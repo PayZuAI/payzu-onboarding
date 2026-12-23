@@ -1,6 +1,7 @@
 package onboarding
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"strings"
@@ -11,16 +12,20 @@ import (
 
 // Os tipos das respostas do contrato; esquema de resposta novo sem tipo aqui faz o teste falhar.
 var responseTypes = map[string]func() any{
-	"EmbedSettings":      func() any { return new(generated.EmbedSettings) },
-	"Jwks":               func() any { return new(generated.Jwks) },
-	"OauthToken":         func() any { return new(generated.OauthToken) },
-	"ProposalCreated":    func() any { return new(generated.ProposalCreated) },
-	"ProposalDetail":     func() any { return new(generated.ProposalDetail) },
-	"ProposalFiles":      func() any { return new(generated.ProposalFiles) },
-	"ProposalJourney":    func() any { return new(generated.ProposalJourney) },
-	"ProposalLinkIssued": func() any { return new(generated.ProposalLinkIssued) },
-	"ProposalPage":       func() any { return new(generated.ProposalPage) },
-	"ProposalSummary":    func() any { return new(generated.ProposalSummary) },
+	"FaceAuthentication":        func() any { return new(generated.FaceAuthentication) },
+	"FaceAuthenticationCreated": func() any { return new(generated.FaceAuthenticationCreated) },
+	"FaceAuthenticationPage":    func() any { return new(generated.FaceAuthenticationPage) },
+	"DomainSettings":            func() any { return new(generated.DomainSettings) },
+	"EmbedSettings":             func() any { return new(generated.EmbedSettings) },
+	"Jwks":                      func() any { return new(generated.Jwks) },
+	"OauthToken":                func() any { return new(generated.OauthToken) },
+	"ProposalCreated":           func() any { return new(generated.ProposalCreated) },
+	"ProposalDetail":            func() any { return new(generated.ProposalDetail) },
+	"ProposalFiles":             func() any { return new(generated.ProposalFiles) },
+	"ProposalJourney":           func() any { return new(generated.ProposalJourney) },
+	"ProposalLinkIssued":        func() any { return new(generated.ProposalLinkIssued) },
+	"ProposalPage":              func() any { return new(generated.ProposalPage) },
+	"ProposalSummary":           func() any { return new(generated.ProposalSummary) },
 }
 
 // O contrato ao lado do pacote: o do serviço aqui, o openapi.json da raiz no repositório de distribuição.
@@ -73,6 +78,10 @@ func TestExemploDeRespostaDoContratoViraOTipoDoSDK(t *testing.T) {
 				}
 				if err := json.Unmarshal(content.Example, build()); err != nil {
 					t.Errorf("%s %s: %v", operation.OperationID, status, err)
+				}
+				newer := append([]byte(`{"addedLater":true,`), bytes.TrimSpace(content.Example)[1:]...)
+				if err := json.Unmarshal(newer, build()); err != nil {
+					t.Errorf("%s %s com um campo que esta versão não conhece: %v", operation.OperationID, status, err)
 				}
 				checked++
 			}

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "PayZu Abertura de Conta API",
-    "description": "API de abertura de conta da PayZu.\n\nO integrador cria uma **proposta** para um CPF ou CNPJ e escolhe como o titular entra na jornada: pela página do link que a resposta traz (`journeyUrl`) ou embutida na própria página ou app (`embed` na criação, `embedUrl` na resposta; as origens e URLs de retorno ficam em `/v1/settings/embed`). O envio da jornada cria uma **verificação**: checks, regras e decisão automática ou depois da análise da PayZu. O integrador acompanha a proposta pelos callbacks e pelas leituras.\n\n## Autenticação\n\n`Authorization: Bearer <token>`, emitido por `POST /oauth/token` a partir do ID token Google da conta de serviço do integrador (troca de token, RFC 8693). Quem pode pedir token, para qual tenant e com quais escopos é um **grant** cadastrado pela PayZu, sem segredo compartilhado. O tenant é o `sub` do token, nunca um campo da requisição; recurso de outro tenant responde 404. Cada rota exige os escopos da claim `scope`. Revogar o grant invalida os tokens dele na hora.\n\n## Convenções\n\n- JSON em camelCase, datas ISO 8601 em UTC, `taxId` só com dígitos (CNPJ alfanumérico em maiúsculas).\n- **Idempotência:** `clientCode` é único por tenant. Repetir com o mesmo corpo devolve a proposta existente (200), também quando os dois pedidos chegam juntos; com corpo diferente, `client_code_conflict`.\n- **Concorrência:** ações que mudam estado recebem `expectedVersion`, a `version` lida por último. Diferente da atual, `version_conflict`. Duas gravações do mesmo registro ao mesmo tempo: a que perde responde `write_conflict` (ou o conflito da chave, como `client_code_conflict`, quando o que colidiu foi a chave do recurso); releia e tente de novo.\n- **Listas:** cursor, até 100 itens, mais novos primeiro, sem total. Resposta `{ items, nextCursor }`; `nextCursor` nulo encerra.\n- **Mudança de estado** é sub-rota `actions/<verbo>`, nunca `PATCH` de status.\n\n## Callbacks\n\nO integrador acompanha a proposta por callback, não por consulta: `POST` na URL do tenant (cadastrada pela PayZu) ou da proposta (`callbackUrl` na criação) a cada fato, só para proposta raiz. Eventos: `proposal.submitted` (enviada ou reenviada para análise), `proposal.waiting_data` (a análise pediu dados; `data.reasons[]` com código e descrição, `data.steps[]`), `proposal.decided` (`data.status` APPROVED ou REPROVED; depois de um REPROVED automático pode chegar um APPROVED, quando a análise aprova mesmo assim) `proposal.kyc_revoked` (o KYC da proposta aprovada foi revogado, o do titular ou, na empresa, o de um sócio; a proposta segue APPROVED, `data.reasons[]` com código e descrição; uma vez por proposta) e `proposal.closed` (`data.status` EXPIRED ou CANCELED). O tenant cujo integrador provisiona a própria credencial na conta recebe também `account_opening.delivered` quando a conta é aberta num banco parceiro (conta criada sem banco não gera o evento), com `data.status` DELIVERED, `data.bankReference` (chave do cadastro no banco) e `data.account` (`providerAccountId`, sempre preenchido, e `branch` e `accountNumber`, vazios quando o banco não os informou). Corpo: `{ id, event, occurredAt, attempt, proposal, data }`, com `proposal` igual ao resumo da proposta. Cabeçalhos: `X-Callback-Id`, `X-Callback-Event`, `X-Callback-Attempt`, `X-Callback-Timestamp` (segundos Unix) e `X-Callback-Signature` = `sha256=` + HMAC-SHA256 de `<timestamp>.<corpo>` com o segredo do tenant; confira a assinatura e recuse timestamp antigo. Resposta 2xx encerra; qualquer outra (inclusive redirecionamento, nunca seguido) tenta de novo em 1, 5, 30, 120 e 480 minutos. Eventos novos podem chegar: ignore os que não conhece e responda 2xx. O mesmo evento pode chegar mais de uma vez: decida pelo `id`. Os eventos da proposta são dica de que algo mudou; o estado é o da leitura. `account_opening.delivered` é a exceção: nenhuma leitura traz a conta, guarde-a ao receber. Ele é gravado no instante em que a conta é entregue: sem URL de callback nesse instante, ou esgotadas as tentativas, não sai de novo sozinho. A operação da PayZu pode mandar uma segunda via, que chega com `id` novo e o mesmo `data`: neste evento, decida pela conta (`data.account.providerAccountId`), não só pelo `id`.\n\n## Status\n\n### Proposta (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `CREATED` | Criada, nenhuma etapa gravada. |\n| `IN_PROGRESS` | Pelo menos uma etapa gravada. |\n| `SUBMITTED` | Proposta de sócio enviada; a verificação dele nasce no envio da empresa. |\n| `IN_ANALYSIS` | Enviada; verificação em processamento ou na fila do analista. |\n| `WAITING_DATA` | Analista pediu dados; etapas reabertas para o titular e prazo renovado. |\n| `APPROVED` | Verificação aprovada. Só muda quando o analista pede dados depois da aprovação: vira `WAITING_DATA`. |\n| `REPROVED` | Verificação reprovada. Só muda quando o motor reprovou sozinho e o analista aprova mesmo assim: vira `APPROVED`. |\n| `EXPIRED` | Final. Prazo vencido em preenchimento ou esperando os dados pedidos (a verificação é cancelada). Os dados pedidos depois da aprovação nunca vencem a proposta. |\n| `CANCELED` | Final. Cancelada pelo integrador ou pelo analista; a de sócio convidado, também quando a empresa deixou de exigi-lo. |\n\n### Etapa (`steps[].status`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Ainda não gravada. |\n| `IN_PROGRESS` | Começou e não fechou (documentos em envio). |\n| `DONE` | Concluída. |\n| `SKIPPED` | Dispensada. |\n| `REOPENED` | Reaberta pelo analista, com `reasonCodes`. |\n\n### Documento (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `AWAITING_UPLOAD` | Registrado, arquivo ainda não confirmado. |\n| `AVAILABLE` | Arquivo conferido. |\n| `REJECTED` | Recusado, com `rejectionReasonCode`. |\n\n### Verificação: processamento (`processingStatus`)\n\n| Valor | Significado |\n| --- | --- |\n| `CREATED` | Criada. |\n| `PROCESSING` | Checks em execução. |\n| `WAITING_DATA` | Esperando o titular depois de um pedido de dados. |\n| `DONE` | Checks e regras concluídos. |\n\n### Verificação: decisão (`decision`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Sem decisão. Com `processingStatus=DONE`, é empresa esperando os sócios. |\n| `IN_REVIEW` | Na fila do analista. |\n| `APPROVED` | Aprovada. Só muda por revogação (`REPROVED`) ou por pedido de dados depois da aprovação (`PENDING`, com `processingStatus=WAITING_DATA`). |\n| `REPROVED` | Final quando uma pessoa reprovou; a reprovação do motor (`decidedBy` `AUTO`) o analista ainda pode aprovar. |\n| `CANCELED` | Final. |\n\n### Check (`checks[].status`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Na fila. |\n| `RUNNING` | Em execução no provedor. |\n| `DONE` | Concluído, com `result`. |\n| `FAILED` | Erro na execução, com `errorCode`. |\n| `UNAVAILABLE` | Provedor fora do ar, com `errorCode`. |\n| `NOT_EXECUTED` | Não rodou, com `errorCode` (`PROVIDER_NOT_CONFIGURED` quando não há provedor). |\n\n### Regra (`ruleResults[].outcome`)\n\n| Valor | Significado |\n| --- | --- |\n| `VALID` | Passou. |\n| `INVALID` | Falhou; o efeito da regra no template decide entre reprovar e mandar para o analista. |\n| `WARNING` | Falhou com efeito `WARN`; só registra. |\n| `PENDING` | Não avaliada: o check não concluiu ou o resultado veio fora do formato (`check_executed`). |\n\n## Checks e regras\n\nCada check devolve um `result` normalizado. As regras do template são avaliadas sobre ele; regra sem dado suficiente fica `PENDING` e vai para o analista.\n\n| Check | Regras |\n| --- | --- |\n| `CPF_REGISTRY` | `valid_cpf_number`, `is_cpf_regular`, `cpf_has_not_dead`, `does_not_exist_on_receita_federal_database`, `cpf_equal_name`, `over_18`, `cpf_query` |\n| `CNPJ_REGISTRY` | `authentic_cnpj_number`, `active_cnpj_number`, `minimum_company_lifetime`, `has_at_least_one_cnae`, `has_at_least_one_legal_nature` |\n| `QSA` | `qsa_consistent`, `company_qsa_data_compatibility`, `qsa_pj_data_not_empty`, `qsa_with_company_partner` |\n| `PEP_SANCTIONS` | `has_no_pep`, `has_no_sanctions`, `is_on_ofac_sanctions_list`, `has_no_pep_or_sanctions_compliance_owners` |\n| `ADVERSE_MEDIA` | `has_no_media_exposure` |\n| `LAWSUITS` | `has_no_processes`, `has_no_criminal_processes`, `has_no_defendant_processes`, `has_arrest_warrant`, `has_clean_criminal_record` |\n| `DOCUMENT_OCR` | `is_readable`, `has_cpf`, `document_is_known`, `ocr_equals_parameters`, `data_and_document_are_equal`, `cnh_has_valid_date` |\n| `DOCUMENTSCOPY` | `documentscopy_available`, `documentscopy_approved`, `authentic_document` |\n| `DOCUMENT_LIVENESS` | `is_document_liveness_screen_photo_doc`, `is_document_liveness_colored_copy_doc`, `is_document_liveness_grayscale_copy_doc` |\n| `FACEMATCH` | `facematch_has_selfie_photo`, `facematch_is_equal`, `face_and_birthdate_compare` |\n| `LIVENESS` | `liveness_approved`, `is_not_deepfake` |\n| `OFFICIAL_BIOMETRICS` | `government_document_available`, `government_document_approved`, `is_biometrics_approved` |\n| `PROOF_OF_ADDRESS` | `verifai_smart_ocr_address_completeness`, `verifai_smart_ocr_document_holder`, `verifai_smart_ocr_document_validity` |\n\n## Erros\n\nTodo erro responde `application/problem+json` com `type`, `title`, `status`, `detail`, `code`, `requestId` e `errors` (caminho e mensagem de cada campo em `validation_failed`). Decida pelo `code`, nunca pelo texto.\n\n| HTTP | `code` | Quando |\n| --- | --- | --- |\n| 400 | `callback_url_invalid` | A URL de callback precisa ser https, pública e sem credenciais. |\n| 400 | `embed_origin_not_allowed` | A origem não está entre as páginas autorizadas a embutir a jornada deste tenant. |\n| 400 | `embed_return_url_not_allowed` | A URL de retorno não está entre as cadastradas para o app deste tenant. |\n| 400 | `invalid_cursor` | Cursor de paginação inválido. |\n| 400 | `validation_failed` | Corpo ou parâmetros inválidos. |\n| 401 | `audience_not_resolved` | Não foi possível identificar o tenant da credencial. |\n| 401 | `invalid_token` | Token inválido, expirado ou emitido para outro serviço. |\n| 401 | `missing_bearer` | Credencial ausente. Envie o header Authorization com Bearer. |\n| 403 | `audience_disabled` | Tenant desativado. Nenhuma credencial dele é aceita. |\n| 403 | `insufficient_scope` | A credencial não tem o escopo exigido por esta rota. |\n| 404 | `audience_not_found` | Tenant não encontrado. |\n| 404 | `proposal_not_found` | Proposta não encontrada. |\n| 409 | `client_code_conflict` | O clientCode já foi usado com outro conteúdo. |\n| 409 | `document_blocked` | Este documento está bloqueado para abertura de conta. |\n| 409 | `journey_step_not_open` | Esta etapa não está aberta para envio. |\n| 409 | `proposal_in_analysis` | A proposta já foi enviada para análise e não pode mais ser cancelada. |\n| 409 | `proposal_not_editable` | A proposta está em análise ou decidida e não aceita alterações agora. |\n| 409 | `proposal_not_open` | A proposta já foi decidida, expirou ou foi cancelada. |\n| 409 | `version_conflict` | O registro mudou desde a leitura. Releia e tente de novo. |\n| 409 | `write_conflict` | Outra requisição gravou o mesmo recurso ao mesmo tempo. Releia e tente de novo. |\n| 410 | `proposal_expired` | O prazo da proposta venceu. |\n| 422 | `contact_channel_unsupported` | O tenant confirma o contato por celular ou por e-mail; informe um contato desse tipo. |\n| 422 | `face_provider_unavailable` | O tenant não tem provedor de captura de face configurado. |\n| 422 | `onboarding_template_unavailable` | Template de onboarding inexistente, arquivado, sem versão publicada ou de outro tipo de sujeito. |\n| 503 | `compliance_unavailable` | O compliance não respondeu à leitura da solicitação. O aviso fica registrado e a varredura relê; reenvie mais tarde. |\n| 503 | `embed_unavailable` | O serviço não consegue assinar links embutidos neste ambiente. |\n\n`POST /oauth/token` é a exceção: responde `{ error, error_description }` com status 400.\n\n| `error` | Quando |\n| --- | --- |\n| `invalid_request` | Corpo fora do formato, campo desconhecido ou header Authorization presente. |\n| `unsupported_grant_type` | grant_type diferente de token-exchange. |\n| `invalid_grant` | subject_token recusado (assinatura, emissor, audiência, prazo) ou identidade sem grant nesta audience. |\n| `invalid_target` | audience inexistente ou desativada. |\n| `invalid_scope` | scope pedido fora dos escopos concedidos ao grant. |\n\n## Motivos de reprovação\n\nUsados em `steps[].reasonCodes`, em `reasons[]` dos callbacks `proposal.waiting_data` e `proposal.kyc_revoked` e em `rejectionReasonCode` dos documentos. `RETRY` permite nova tentativa; `FINAL` não.\n\n| Código | Categoria | Descrição | Reenvio |\n| --- | --- | --- | --- |\n| `10` | `PROCESS` | Parâmetros necessários não informados | `RETRY` |\n| `30` | `AGE` | Menor de 16 anos | `FINAL` |\n| `31` | `LISTS` | Foram encontrados protestos | `FINAL` |\n| `32` | `LISTS` | Foram encontrados processos | `FINAL` |\n| `50` | `DOCUMENT` | Documento ilegível: qualidade da foto está ruim | `RETRY` |\n| `51` | `DOCUMENT` | Documento ilegível: apresenta recorte na foto | `RETRY` |\n| `52` | `DOCUMENT` | Documento ilegível: obstrução na imagem (plástico, reflexo, adesivos) | `RETRY` |\n| `60` | `DATA_DIVERGENCE` | CPF enviado como parâmetro diverge do documento | `RETRY` |\n| `61` | `DOCUMENT` | Envio sem foto necessária (frente) | `RETRY` |\n| `62` | `DOCUMENT` | Envio sem foto necessária (verso) | `RETRY` |\n| `63` | `DATA_DIVERGENCE` | Dado do parâmetro diverge do documento | `RETRY` |\n| `70` | `DOCUMENT` | Documento não suportado | `RETRY` |\n| `71` | `DOCUMENT` | Documento inválido | `RETRY` |\n| `72` | `DOCUMENT` | Formato de arquivo não suportado | `RETRY` |\n| `73` | `DOCUMENT` | Precisamos de mais documentos para concluir a análise do seu cadastro | `RETRY` |\n| `80` | `REGISTRY` | CPF inválido | `FINAL` |\n| `81` | `REGISTRY` | CNPJ inválido | `FINAL` |\n| `82` | `DATA_DIVERGENCE` | Data de nascimento do documento diverge dos dados oficiais | `RETRY` |\n| `83` | `PROCESS` | CPF não informado | `RETRY` |\n| `84` | `PROCESS` | CNPJ não informado | `RETRY` |\n| `90` | `AGE` | Menor de 18 anos | `FINAL` |\n| `91` | `BIOMETRICS` | Selfie não é similar ao documento | `RETRY` |\n| `92` | `BIOMETRICS` | Reprovado pelo liveness | `RETRY` |\n| `93` | `REGISTRY` | CPF irregular na Receita Federal | `FINAL` |\n| `94` | `DATA_DIVERGENCE` | Nome no documento não condiz com o cadastro da Receita Federal | `RETRY` |\n| `95` | `LISTS` | Face encontrada na base compartilhada de suspeitos | `FINAL` |\n| `96` | `LISTS` | Pessoa politicamente exposta | `FINAL` |",
+    "description": "API de abertura de conta da PayZu.\n\nO integrador cria uma **proposta** para um CPF ou CNPJ e escolhe como o titular entra na jornada: pela página do link que a resposta traz (`journeyUrl`) ou embutida na própria página ou app (`embed` na criação, `embedUrl` na resposta; as origens e URLs de retorno ficam em `/v1/settings/embed`). O envio da jornada cria uma **verificação**: checks, regras e decisão automática ou depois da análise da PayZu. O integrador acompanha a proposta pelos callbacks e pelas leituras.\n\nA **autenticação facial** avulsa (`/v1/face/authentications`) não depende de proposta: o integrador cria a tentativa para um CPF, abre a `capture_url` na própria página ou app e recebe o resultado por callback ou pela leitura.\n\n## Autenticação\n\n`Authorization: Bearer <token>`, emitido por `POST /oauth/token` a partir do ID token Google da conta de serviço do integrador (troca de token, RFC 8693). Quem pode pedir token, para qual tenant e com quais escopos é um **grant** cadastrado pela PayZu, sem segredo compartilhado. O tenant é o `sub` do token, nunca um campo da requisição; recurso de outro tenant responde 404. Cada rota exige os escopos da claim `scope`. Revogar o grant invalida os tokens dele na hora.\n\n## Convenções\n\n- JSON em camelCase (na autenticação facial, em snake_case), datas ISO 8601 em UTC, `taxId` só com dígitos (CNPJ alfanumérico em maiúsculas).\n- **Idempotência:** `clientCode` é único por tenant. Repetir com o mesmo corpo devolve a proposta existente (200), também quando os dois pedidos chegam juntos; com corpo diferente, `client_code_conflict`. Na autenticação facial a chave é `external_id`: repetir com o mesmo corpo enquanto a tentativa está aberta devolve a mesma, com `capture_url` nova; corpo diferente ou tentativa encerrada, `face_authentication_conflict`.\n- **Concorrência:** ações que mudam estado recebem `expectedVersion`, a `version` lida por último. Diferente da atual, `version_conflict`. Duas gravações do mesmo registro ao mesmo tempo: a que perde responde `write_conflict` (ou o conflito da chave, como `client_code_conflict`, quando o que colidiu foi a chave do recurso); releia e tente de novo.\n- **Listas:** cursor, até 100 itens, mais novos primeiro, sem total. Resposta `{ items, nextCursor }` (na autenticação facial, `{ items, next_cursor }`); cursor nulo encerra.\n- **Mudança de estado** é sub-rota `actions/<verbo>`, nunca `PATCH` de status.\n\n## Callbacks\n\nO integrador acompanha a proposta por callback, não por consulta: `POST` na URL do tenant (cadastrada pela PayZu) ou da proposta (`callbackUrl` na criação) a cada fato, só para proposta raiz. Eventos: `proposal.submitted` (enviada ou reenviada para análise), `proposal.waiting_data` (a análise pediu dados; `data.reasons[]` com código e descrição, `data.steps[]`), `proposal.decided` (`data.status` APPROVED ou REPROVED; depois de um REPROVED automático pode chegar um APPROVED, quando a análise aprova mesmo assim) `proposal.kyc_revoked` (o KYC da proposta aprovada foi revogado, o do titular ou, na empresa, o de um sócio; a proposta segue APPROVED, `data.reasons[]` com código e descrição; uma vez por proposta) e `proposal.closed` (`data.status` EXPIRED ou CANCELED). O tenant cujo integrador provisiona a própria credencial na conta recebe também `account_opening.delivered` quando a conta é aberta num banco parceiro (conta criada sem banco não gera o evento), com `data.status` DELIVERED, `data.bankReference` (chave do cadastro no banco) e `data.account` (`providerAccountId`, sempre preenchido, e `branch` e `accountNumber`, vazios quando o banco não os informou). Corpo: `{ id, event, occurredAt, attempt, proposal, data }`, com `proposal` igual ao resumo da proposta. Cabeçalhos: `X-Callback-Id`, `X-Callback-Event`, `X-Callback-Attempt`, `X-Callback-Timestamp` (segundos Unix) e `X-Callback-Signature` = `sha256=` + HMAC-SHA256 de `<timestamp>.<corpo>` com o segredo do tenant; confira a assinatura e recuse timestamp antigo. Resposta 2xx encerra; qualquer outra (inclusive redirecionamento, nunca seguido) tenta de novo em 1, 5, 30, 120 e 480 minutos. Eventos novos podem chegar: ignore os que não conhece e responda 2xx. O mesmo evento pode chegar mais de uma vez: decida pelo `id`. Os eventos da proposta são dica de que algo mudou; o estado é o da leitura. `account_opening.delivered` é a exceção: nenhuma leitura traz a conta, guarde-a ao receber. Ele é gravado no instante em que a conta é entregue: sem URL de callback nesse instante, ou esgotadas as tentativas, não sai de novo sozinho. A operação da PayZu pode mandar uma segunda via, que chega com `id` novo e o mesmo `data`: neste evento, decida pela conta (`data.account.providerAccountId`), não só pelo `id`.\n\nA autenticação facial avulsa tem um evento, `face_authentication.updated`, mandado à URL do tenant quando a tentativa sai de `pending`, com os mesmos cabeçalhos, assinatura e novas tentativas. Corpo: `{ id, event, occurredAt, attempt, face_authentication, data }`, com `face_authentication` igual à resposta de `GET /v1/face/authentications/{authenticationId}` e `data` com `status` (`approved`, `rejected`, `expired` ou `canceled`) e `rejection_reason`.\n\n## Status\n\n### Proposta (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `CREATED` | Criada, nenhuma etapa gravada. |\n| `IN_PROGRESS` | Pelo menos uma etapa gravada. |\n| `SUBMITTED` | Proposta de sócio enviada; a verificação dele nasce no envio da empresa. |\n| `IN_ANALYSIS` | Enviada; verificação em processamento ou na fila do analista. |\n| `WAITING_DATA` | Analista pediu dados; etapas reabertas para o titular e prazo renovado. |\n| `APPROVED` | Verificação aprovada. Só muda quando o analista pede dados depois da aprovação: vira `WAITING_DATA`. |\n| `REPROVED` | Verificação reprovada. Só muda quando o motor reprovou sozinho e o analista aprova mesmo assim: vira `APPROVED`. |\n| `EXPIRED` | Final. Prazo vencido em preenchimento ou esperando os dados pedidos (a verificação é cancelada). Os dados pedidos depois da aprovação nunca vencem a proposta. |\n| `CANCELED` | Final. Cancelada pelo integrador ou pelo analista; a de sócio convidado, também quando a empresa deixou de exigi-lo. |\n\n### Etapa (`steps[].status`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Ainda não gravada. |\n| `IN_PROGRESS` | Começou e não fechou (documentos em envio). |\n| `DONE` | Concluída. |\n| `SKIPPED` | Dispensada. |\n| `REOPENED` | Reaberta pelo analista, com `reasonCodes`. |\n\n### Documento (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `AWAITING_UPLOAD` | Registrado, arquivo ainda não confirmado. |\n| `AVAILABLE` | Arquivo conferido. |\n| `REJECTED` | Recusado, com `rejectionReasonCode`. |\n\n## Erros\n\nTodo erro responde `application/problem+json` com `type`, `title`, `status`, `detail`, `code`, `requestId` e `errors` (caminho e mensagem de cada campo em `validation_failed`). Decida pelo `code`, nunca pelo texto.\n\n| HTTP | `code` | Quando |\n| --- | --- | --- |\n| 400 | `callback_url_invalid` | A URL de callback precisa ser https, pública e sem credenciais. |\n| 400 | `domain_not_allowed` | Este endereço é do próprio serviço. Informe um domínio seu. |\n| 400 | `embed_origin_not_allowed` | A origem não está entre as páginas autorizadas a embutir a jornada deste tenant. |\n| 400 | `embed_return_url_not_allowed` | A URL de retorno não está entre as cadastradas para o app deste tenant. |\n| 400 | `invalid_cursor` | Cursor de paginação inválido. |\n| 400 | `invalid_tax_id` | CPF inválido. Informe 11 dígitos válidos sem pontuação. |\n| 400 | `validation_failed` | Corpo ou parâmetros inválidos. |\n| 401 | `audience_not_resolved` | Não foi possível identificar o tenant da credencial. |\n| 401 | `invalid_token` | Token inválido, expirado ou emitido para outro serviço. |\n| 401 | `missing_bearer` | Credencial ausente. Envie o header Authorization com Bearer. |\n| 403 | `audience_disabled` | Tenant desativado. Nenhuma credencial dele é aceita. |\n| 403 | `insufficient_scope` | A credencial não tem o escopo exigido por esta rota. |\n| 404 | `audience_not_found` | Tenant não encontrado. |\n| 404 | `face_authentication_not_found` | Autenticação facial não encontrada. |\n| 404 | `proposal_not_found` | Proposta não encontrada. |\n| 409 | `client_code_conflict` | O clientCode já foi usado com outro conteúdo. |\n| 409 | `document_blocked` | Este documento está bloqueado para abertura de conta. |\n| 409 | `face_authentication_conflict` | O external_id já foi usado com outro conteúdo, refere-se a uma autenticação facial já encerrada ou há uma autenticação facial em andamento para esta sessão. |\n| 409 | `journey_step_not_open` | Esta etapa não está aberta para envio. |\n| 409 | `proposal_in_analysis` | A proposta já foi enviada para análise e não pode mais ser cancelada. |\n| 409 | `proposal_not_editable` | A proposta está em análise ou decidida e não aceita alterações agora. |\n| 409 | `proposal_not_open` | A proposta já foi decidida, expirou ou foi cancelada. |\n| 409 | `version_conflict` | O registro mudou desde a leitura. Releia e tente de novo. |\n| 409 | `write_conflict` | Outra requisição gravou o mesmo recurso ao mesmo tempo. Releia e tente de novo. |\n| 410 | `proposal_expired` | O prazo da proposta venceu. |\n| 422 | `contact_channel_unsupported` | O tenant confirma o contato por celular ou por e-mail; informe um contato desse tipo. |\n| 422 | `face_company_lookup_unavailable` | A consulta do quadro societário não pôde ser iniciada e nada foi criado. Repita o pedido; se a recusa se repetir, a consulta não está configurada no tenant. |\n| 422 | `face_provider_unavailable` | O tenant não tem provedor de captura de face configurado. |\n| 422 | `onboarding_template_unavailable` | Template de onboarding inexistente, arquivado, sem versão publicada ou de outro tipo de sujeito. |\n| 429 | `rate_limited` | Limite de tentativas excedido para este documento. Aguarde o prazo do header Retry-After. |\n| 503 | `compliance_unavailable` | O compliance não respondeu à leitura da solicitação. O aviso fica registrado e a varredura relê; reenvie mais tarde. |\n| 503 | `domain_unavailable` | Este ambiente não aceita domínio próprio. |\n| 503 | `embed_unavailable` | O serviço não consegue assinar links embutidos neste ambiente. |\n| 503 | `face_authentication_unavailable` | Não foi possível iniciar ou consultar a autenticação facial agora. |\n\n`POST /oauth/token` é a exceção: responde `{ error, error_description }` com status 400.\n\n| `error` | Quando |\n| --- | --- |\n| `invalid_request` | Corpo fora do formato, campo desconhecido ou header Authorization presente. |\n| `unsupported_grant_type` | grant_type diferente de token-exchange. |\n| `invalid_grant` | subject_token recusado (assinatura, emissor, audiência, prazo) ou identidade sem grant nesta audience. |\n| `invalid_target` | audience inexistente ou desativada. |\n| `invalid_scope` | scope pedido fora dos escopos concedidos ao grant. |\n\n## Motivos de reprovação\n\nUsados em `steps[].reasonCodes`, em `reasons[]` dos callbacks `proposal.waiting_data` e `proposal.kyc_revoked` e em `rejectionReasonCode` dos documentos. `RETRY` permite nova tentativa; `FINAL` não.\n\n| Código | Categoria | Descrição | Reenvio |\n| --- | --- | --- | --- |\n| `10` | `PROCESS` | Parâmetros necessários não informados | `RETRY` |\n| `30` | `AGE` | Menor de 16 anos | `FINAL` |\n| `31` | `LISTS` | Foram encontrados protestos | `FINAL` |\n| `32` | `LISTS` | Foram encontrados processos | `FINAL` |\n| `50` | `DOCUMENT` | Documento ilegível: qualidade da foto está ruim | `RETRY` |\n| `51` | `DOCUMENT` | Documento ilegível: apresenta recorte na foto | `RETRY` |\n| `52` | `DOCUMENT` | Documento ilegível: obstrução na imagem (plástico, reflexo, adesivos) | `RETRY` |\n| `60` | `DATA_DIVERGENCE` | CPF enviado como parâmetro diverge do documento | `RETRY` |\n| `61` | `DOCUMENT` | Envio sem foto necessária (frente) | `RETRY` |\n| `62` | `DOCUMENT` | Envio sem foto necessária (verso) | `RETRY` |\n| `63` | `DATA_DIVERGENCE` | Dado do parâmetro diverge do documento | `RETRY` |\n| `70` | `DOCUMENT` | Documento não suportado | `RETRY` |\n| `71` | `DOCUMENT` | Documento inválido | `RETRY` |\n| `72` | `DOCUMENT` | Formato de arquivo não suportado | `RETRY` |\n| `73` | `DOCUMENT` | Precisamos de mais documentos para concluir a análise do seu cadastro | `RETRY` |\n| `80` | `REGISTRY` | CPF inválido | `FINAL` |\n| `81` | `REGISTRY` | CNPJ inválido | `FINAL` |\n| `82` | `DATA_DIVERGENCE` | Data de nascimento do documento diverge dos dados oficiais | `RETRY` |\n| `83` | `PROCESS` | CPF não informado | `RETRY` |\n| `84` | `PROCESS` | CNPJ não informado | `RETRY` |\n| `90` | `AGE` | Menor de 18 anos | `FINAL` |\n| `91` | `BIOMETRICS` | Selfie não é similar ao documento | `RETRY` |\n| `92` | `BIOMETRICS` | Reprovado pelo liveness | `RETRY` |\n| `93` | `REGISTRY` | CPF irregular na Receita Federal | `FINAL` |\n| `94` | `DATA_DIVERGENCE` | Nome no documento não condiz com o cadastro da Receita Federal | `RETRY` |\n| `95` | `LISTS` | Face encontrada na base compartilhada de suspeitos | `FINAL` |\n| `96` | `LISTS` | Pessoa politicamente exposta | `FINAL` |",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -19,7 +19,7 @@
       "key": "baseUrl",
       "value": "https://api.abrirconta.payzu.com.br",
       "type": "string",
-      "description": "Produção; sandbox: https://api.sandbox.abrirconta.payzu.com.br"
+      "description": "Produção"
     },
     {
       "key": "audience",
@@ -38,6 +38,12 @@
       "value": "",
       "type": "string",
       "description": "Token da API, gravado pela troca de token."
+    },
+    {
+      "key": "authenticationId",
+      "value": "",
+      "type": "string",
+      "description": "Id da autenticação facial."
     },
     {
       "key": "proposalId",
@@ -918,8 +924,168 @@
     },
     {
       "name": "Configuração do tenant",
-      "description": "Parâmetros do tenant. Para a jornada embutida: as origens das páginas e as URLs de retorno dos apps em que ela pode aparecer. Leitura com `settings:read`; gravação com `settings:write`.",
+      "description": "Parâmetros do tenant. O domínio próprio em que os links abrem e, para a jornada embutida, as origens das páginas e as URLs de retorno dos apps em que ela pode aparecer. Leitura com `settings:read`; gravação com `settings:write`.",
       "item": [
+        {
+          "name": "Domínio próprio dos links",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/settings/domain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "settings",
+                "domain"
+              ]
+            },
+            "description": "O domínio em uso nos links da abertura de conta e da autenticação facial (`active`) e o que está em ativação (`pending`), com o registro de DNS a criar.\n\n`getDomainSettings`"
+          },
+          "response": [
+            {
+              "name": "200 Domínio em uso e em ativação.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/settings/domain",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "settings",
+                    "domain"
+                  ]
+                }
+              },
+              "status": "Domínio em uso e em ativação.",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"active\": null,\n  \"pending\": {\n    \"host\": \"conta.empresa.com.br\",\n    \"status\": \"pending_dns\",\n    \"problem\": \"cname_not_found\",\n    \"record\": {\n      \"type\": \"CNAME\",\n      \"name\": \"conta.empresa.com.br\",\n      \"value\": \"4f1c2b7a9d3e4056b8c1d2e3f4a5b6c7.dominios.exemplo.com.br\"\n    },\n    \"requested_at\": \"2026-10-16T18:52:41.000Z\",\n    \"last_checked_at\": \"2026-10-16T18:52:41.000Z\"\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Pedir um domínio próprio",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/settings/domain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "settings",
+                "domain"
+              ]
+            },
+            "description": "Crie o registro de `pending.record` no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, `active.problem` traz `not_answering` e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.\n\n`updateDomainSettings`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"host\": \"verificacao.exemplo.com.br\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 Domínio pedido.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/settings/domain",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "settings",
+                    "domain"
+                  ]
+                }
+              },
+              "status": "Domínio pedido.",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"active\": null,\n  \"pending\": {\n    \"host\": \"conta.empresa.com.br\",\n    \"status\": \"pending_dns\",\n    \"problem\": \"cname_not_found\",\n    \"record\": {\n      \"type\": \"CNAME\",\n      \"name\": \"conta.empresa.com.br\",\n      \"value\": \"4f1c2b7a9d3e4056b8c1d2e3f4a5b6c7.dominios.exemplo.com.br\"\n    },\n    \"requested_at\": \"2026-10-16T18:52:41.000Z\",\n    \"last_checked_at\": \"2026-10-16T18:52:41.000Z\"\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Remover o domínio próprio",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/settings/domain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "settings",
+                "domain"
+              ]
+            },
+            "description": "Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.\n\n`deleteDomainSettings`"
+          },
+          "response": []
+        },
         {
           "name": "Páginas e apps autorizados a embutir a jornada",
           "request": {
@@ -1051,6 +1217,347 @@
                 }
               ],
               "body": "{\n  \"allowedOrigins\": [\n    \"https://www.empresa.com.br\"\n  ],\n  \"returnUrls\": [\n    \"empresa://abertura\"\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Autenticação facial",
+      "description": "Autenticação facial avulsa de um CPF, sem proposta: a tentativa devolve a URL assinada da captura, para abrir na página ou no app do integrador, e o resultado é lido de servidor a servidor. Escopos `face:write` e `face:read`.",
+      "item": [
+        {
+          "name": "Listar autenticações faciais",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/face/authentications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "face",
+                "authentications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "description": "Status das tentativas listadas; sem o filtro, todas.",
+                  "disabled": true
+                },
+                {
+                  "key": "tax_id",
+                  "value": "",
+                  "description": "Só as tentativas deste CPF, 11 dígitos sem pontuação.",
+                  "disabled": true
+                },
+                {
+                  "key": "company_tax_id",
+                  "value": "",
+                  "description": "Só as tentativas desta empresa, CNPJ de 14 posições sem pontuação.",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "2026-01-01T00:00:00.000Z",
+                  "description": "Só as tentativas criadas a partir deste instante (data e hora).",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "2026-01-01T00:00:00.000Z",
+                  "description": "Só as tentativas criadas até este instante (data e hora).",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Cursor da página pedida: o `next_cursor` da resposta anterior. Sem ele, a primeira página.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "description": "Quantidade máxima de itens na página, de 1 a 100; sem o parâmetro, 50.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lista as autenticações faciais do tenant ordenadas da mais recente para a mais antiga, com paginação por cursor (`next_cursor`) e filtros opcionais por status, CPF, CNPJ e intervalo de criação. Escopo `face:read`.\n\n`listFaceAuthentications`"
+          },
+          "response": [
+            {
+              "name": "200 Página de autenticações faciais.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/face/authentications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "face",
+                    "authentications"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "pending",
+                      "description": "Status das tentativas listadas; sem o filtro, todas.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "tax_id",
+                      "value": "",
+                      "description": "Só as tentativas deste CPF, 11 dígitos sem pontuação.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "company_tax_id",
+                      "value": "",
+                      "description": "Só as tentativas desta empresa, CNPJ de 14 posições sem pontuação.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "created_from",
+                      "value": "2026-01-01T00:00:00.000Z",
+                      "description": "Só as tentativas criadas a partir deste instante (data e hora).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "created_to",
+                      "value": "2026-01-01T00:00:00.000Z",
+                      "description": "Só as tentativas criadas até este instante (data e hora).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "",
+                      "description": "Cursor da página pedida: o `next_cursor` da resposta anterior. Sem ele, a primeira página.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "1",
+                      "description": "Quantidade máxima de itens na página, de 1 a 100; sem o parâmetro, 50.",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "status": "Página de autenticações faciais.",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"cmfa1k2p30001s60af7x9q2m4\",\n      \"external_id\": \"login-20261216-000187\",\n      \"status\": \"pending\",\n      \"check_kind\": \"face_auth\",\n      \"tax_id\": \"52998224725\",\n      \"company_tax_id\": null,\n      \"rejection_reason\": null,\n      \"created_at\": \"2026-12-16T14:00:00.000Z\",\n      \"expires_at\": \"2026-12-16T14:15:00.000Z\",\n      \"finished_at\": null\n    },\n    {\n      \"id\": \"cmfa0z8r20001s60ab3c5d7e9\",\n      \"external_id\": \"login-20261216-000142\",\n      \"status\": \"approved\",\n      \"check_kind\": \"face_auth\",\n      \"tax_id\": \"52998224725\",\n      \"company_tax_id\": \"12345678000195\",\n      \"rejection_reason\": null,\n      \"created_at\": \"2026-12-16T13:20:00.000Z\",\n      \"expires_at\": \"2026-12-16T13:35:00.000Z\",\n      \"finished_at\": \"2026-12-16T13:22:41.000Z\"\n    }\n  ],\n  \"next_cursor\": null\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Iniciar autenticação facial",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/face/authentications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "face",
+                "authentications"
+              ]
+            },
+            "description": "Cria uma tentativa de autenticação facial para o CPF informado e devolve a URL embutida da captura (`capture_url`), para abrir na sua página ou no seu app, conforme `embed`; sem `embed`, a URL é para a WebView do app. Idempotente por `external_id`: repetir com o mesmo corpo enquanto a tentativa segue aberta rotaciona o token embutido e responde `200`; corpo diferente, tentativa já encerrada ou sessão ativa com `subject_key` divergente (ou presente apenas em um dos lados) responde `409`. Com `company_tax_id`, o quadro de sócios e administradores da empresa é consultado antes de a captura abrir, e a tentativa só é aprovada se a pessoa estiver nele; se a consulta não inicia, o pedido é recusado com `face_company_lookup_unavailable` e nada é criado. Escopo `face:write`.\n\n`createFaceAuthentication`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"\",\n  \"tax_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 Tentativa já existente devolvida com novo link embutido.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/face/authentications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "face",
+                    "authentications"
+                  ]
+                }
+              },
+              "status": "Tentativa já existente devolvida com novo link embutido.",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"cmfa1k2p30001s60af7x9q2m4\",\n  \"external_id\": \"login-20261216-000187\",\n  \"status\": \"pending\",\n  \"capture_url\": \"https://abrirconta.payzu.com.br/embed/Q7mX2rT9vB4nL8kP?h=app&s=64cca8841bdbd01a1ec50bae05d96865bfb51659d4cf4df220c66b9625a851b1\",\n  \"expires_at\": \"2026-12-16T14:15:00.000Z\"\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "201 Tentativa criada.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/face/authentications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "face",
+                    "authentications"
+                  ]
+                }
+              },
+              "status": "Tentativa criada.",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"cmfa1k2p30001s60af7x9q2m4\",\n  \"external_id\": \"login-20261216-000187\",\n  \"status\": \"pending\",\n  \"capture_url\": \"https://abrirconta.payzu.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=909f781a7098d758255b909ba3a20156bc735d53812da8418585428b3877e22f\",\n  \"expires_at\": \"2026-12-16T14:15:00.000Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Consultar autenticação facial",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/face/authentications/:authenticationId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "face",
+                "authentications",
+                ":authenticationId"
+              ],
+              "variable": [
+                {
+                  "key": "authenticationId",
+                  "value": "{{authenticationId}}",
+                  "description": "Id da autenticação facial."
+                }
+              ]
+            },
+            "description": "Lê o estado atual da tentativa, consultando o motor de verificação enquanto ela ainda está `pending`. Devolve `tax_id` somente quando `status` é `approved` e nunca expõe URLs de captura. Tentativa criada com `company_tax_id` traz o campo na resposta, preenchido também só quando `approved`; com a face aprovada, ela segue `pending` enquanto o quadro da empresa, ou o nome do CPF quando só ele decide, não chega (e vira `expired` se o prazo passar antes) e termina `rejected` com motivo `not_company_member` quando a pessoa não é sócia nem administradora. O CPF decide sempre que o quadro o traz: homônimo com outro CPF não é reconhecido. Só onde o quadro não traz CPF vale o nome inteiro do CPF: o titular de empresa individual (sem quadro) é reconhecido pelo nome na razão social, e o sócio listado sem CPF, pelo nome inteiro. Escopo `face:read`.\n\n`getFaceAuthentication`"
+          },
+          "response": [
+            {
+              "name": "200 Estado atual da tentativa.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/face/authentications/:authenticationId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "face",
+                    "authentications",
+                    ":authenticationId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "authenticationId",
+                      "value": "{{authenticationId}}",
+                      "description": "Id da autenticação facial."
+                    }
+                  ]
+                }
+              },
+              "status": "Estado atual da tentativa.",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"cmfa0z8r20001s60ab3c5d7e9\",\n  \"external_id\": \"login-20261216-000142\",\n  \"status\": \"approved\",\n  \"tax_id\": \"52998224725\",\n  \"company_tax_id\": \"12345678000195\",\n  \"rejection_reason\": null,\n  \"finished_at\": \"2026-12-16T13:22:41.000Z\"\n}",
               "_postman_previewlanguage": "json"
             }
           ]

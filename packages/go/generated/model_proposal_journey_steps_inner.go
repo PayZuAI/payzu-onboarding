@@ -259,7 +259,6 @@ func (o *ProposalJourneyStepsInner) UnmarshalJSON(data []byte) (err error) {
 	varProposalJourneyStepsInner := _ProposalJourneyStepsInner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varProposalJourneyStepsInner)
 
 	if err != nil {

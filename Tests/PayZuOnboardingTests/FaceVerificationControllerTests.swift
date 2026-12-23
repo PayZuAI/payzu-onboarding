@@ -98,6 +98,24 @@ final class FaceVerificationControllerTests: XCTestCase {
     XCTAssertEqual(controller.session, second)
   }
 
+  func testSegundoPlanoDepoisDeErroDaPaginaFechaSemCancelarSoNaquelaSessao() async {
+    var notifiedURLs: [URL] = []
+    let controller = FaceVerificationController(
+      fetchSession: { [session] in session },
+      notifyBackendCancel: { notifiedURLs.append($0) }
+    )
+
+    await controller.present()
+    controller.handle(FaceVerificationEvent(verificationId: "face_1", kind: .error(code: "unavailable")))
+    controller.cancelForBackground()
+    XCTAssertEqual(controller.state, .closed(.canceled))
+    XCTAssertEqual(notifiedURLs, [])
+
+    await controller.present()
+    controller.cancelForBackground()
+    XCTAssertEqual(notifiedURLs, [session.url])
+  }
+
   func testCancelForBackgroundDuranteLoadingImpedeAberturaECancelaSessaoTardia() async {
     let gate = AsyncGate()
     var notifiedURLs: [URL] = []

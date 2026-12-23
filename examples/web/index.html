@@ -13,12 +13,12 @@
     <header>
       <h1>Minha empresa</h1>
       <p>
-        Exemplo de página que embute a jornada de abertura de conta. Cole o <code>embedUrl</code> de uma proposta
-        embutida para esta página.
+        Exemplo de página que embute a abertura de conta e a verificação facial. Cole o <code>embedUrl</code> de uma
+        proposta ou a <code>capture_url</code> de uma autenticação facial, criadas para esta página.
       </p>
     </header>
     <form id="open">
-      <label for="embed">embedUrl</label>
+      <label for="embed">embedUrl ou capture_url</label>
       <input
         id="embed"
         name="embed"
@@ -27,11 +27,12 @@
         placeholder="https://…/embed/…?o=…&amp;s=…"
         required
       />
-      <button type="submit">Abrir a jornada</button>
+      <button type="submit" value="opening">Abrir a jornada</button>
+      <button type="submit" value="face">Abrir a verificação facial</button>
     </form>
     <section id="frame" hidden></section>
     <aside>
-      <h2>Eventos da jornada</h2>
+      <h2>Eventos</h2>
       <ul id="events"></ul>
     </aside>
     <script type="module" src="/main.js"></script>

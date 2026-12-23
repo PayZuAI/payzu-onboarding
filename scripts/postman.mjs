@@ -207,7 +207,7 @@ const pathVariables = new Map(
     .map((parameter) => [pathVariableOf(parameter).key, pathVariableOf(parameter)]),
 );
 
-const [production, sandbox] = contract.servers ?? [];
+const [production] = contract.servers ?? [];
 const collection = {
   info: {
     name: contract.info.title,
@@ -220,7 +220,7 @@ const collection = {
       key: 'baseUrl',
       value: production?.url ?? '',
       type: 'string',
-      description: sandbox ? `${production.description}; sandbox: ${sandbox.url}` : (production?.description ?? ''),
+      description: production?.description ?? '',
     },
     { key: 'audience', value: '', type: 'string', description: 'O tenant em nome de quem a conta de serviço age.' },
     {

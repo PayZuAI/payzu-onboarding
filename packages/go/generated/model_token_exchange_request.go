@@ -270,7 +270,6 @@ func (o *TokenExchangeRequest) UnmarshalJSON(data []byte) (err error) {
 	varTokenExchangeRequest := _TokenExchangeRequest{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varTokenExchangeRequest)
 
 	if err != nil {

@@ -10,7 +10,7 @@ module PayZu
       DEFAULT_TIMEOUT_SECONDS = 30
       LOOPBACK = %w[localhost 127.0.0.1 ::1].freeze
 
-      attr_reader :proposals, :settings
+      attr_reader :proposals, :face_authentications, :settings
 
       # `scopes` limita os escopos pedidos na troca (vazio pede todos os do grant).
       def initialize(base_url:, audience:, auth:, scopes: [], timeout: DEFAULT_TIMEOUT_SECONDS)
@@ -20,6 +20,7 @@ module PayZu
                                     scopes: scopes)
         api_client = PayZuOnboardingGenerated::ApiClient.new(configuration(host, timeout))
         @proposals = Proposals.new(api_client)
+        @face_authentications = FaceAuthentications.new(api_client)
         @settings = Settings.new(api_client)
       end
 

@@ -1,10 +1,11 @@
 import { buildApiClient, type AccountOpeningOptions, type ApiClient } from './client.js';
-import { ProposalsResource, SettingsResource } from './resources.js';
+import { FaceAuthenticationsResource, ProposalsResource, SettingsResource } from './resources.js';
 
 // The client of the account opening API. Create it once per process with the tenant and the credentials; every
 // resource shares the same token.
 export class AccountOpening {
   readonly proposals: ProposalsResource;
+  readonly faceAuthentications: FaceAuthenticationsResource;
   readonly settings: SettingsResource;
   // The typed client underneath, for a route the resources do not wrap.
   readonly api: ApiClient;
@@ -15,6 +16,7 @@ export class AccountOpening {
     this.api = client;
     this.token = async () => token();
     this.proposals = new ProposalsResource(client);
+    this.faceAuthentications = new FaceAuthenticationsResource(client);
     this.settings = new SettingsResource(client);
   }
 }
@@ -41,9 +43,15 @@ export type {
   VerifyCallbackInput,
 } from './callbacks.js';
 export type {
+  CreateFaceAuthenticationInput,
   CreateProposalInput,
+  DomainSettings,
   EmbedSettings,
+  FaceAuthentication,
+  FaceAuthenticationCreated,
+  FaceAuthenticationPage,
   IssueLinkInput,
+  ListFaceAuthenticationsQuery,
   ListProposalsQuery,
   ProposalLookup,
   ProposalActionInput,

@@ -1,26 +1,26 @@
 # payzu-onboarding (Ruby)
 
-Use o SDK no servidor para criar propostas, acompanhar a análise e verificar callbacks. Guarde as credenciais no servidor. Entregue o link da jornada apenas ao cliente autenticado.
+Use o SDK no servidor para criar propostas, iniciar autenticações faciais, acompanhar a análise e verificar callbacks. Guarde as credenciais no servidor. Entregue o link da jornada apenas ao cliente autenticado.
 
 ## Instalação
 
 Use Ruby 3.1 ou superior e Git. Adicione a gem ao `Gemfile` e execute `bundle install`.
 
 ```ruby
-gem 'payzu-onboarding', git: 'https://github.com/PayZuAI/payzu-onboarding.git', tag: '0.2.0', glob: 'packages/ruby/*.gemspec'
+gem 'payzu-onboarding', git: 'https://github.com/PayZuAI/payzu-onboarding.git', tag: '0.3.1', glob: 'packages/ruby/*.gemspec'
 ```
 
 Se usar `PayZu::Onboarding::Auth.google`, adicione também `gem 'googleauth'` ao `Gemfile`.
 
 ## Consultar uma proposta
 
-No [sandbox](https://docs.payzu.com.br/docs/onboarding/primeiros-passos), defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
+No servidor, defina `PAYZU_ONBOARDING_AUDIENCE` com o identificador da organização, `PAYZU_ONBOARDING_TOKEN` com o `access_token` da API e `PAYZU_PROPOSAL_ID` com o ID que você guardou na criação.
 
 ```ruby
 require 'payzu/onboarding'
 
 api = PayZu::Onboarding::AccountOpening.new(
-  base_url: 'https://api.sandbox.abrirconta.payzu.com.br',
+  base_url: 'https://api.abrirconta.payzu.com.br',
   audience: ENV.fetch('PAYZU_ONBOARDING_AUDIENCE'),
   auth: PayZu::Onboarding::Auth.static_token(ENV.fetch('PAYZU_ONBOARDING_TOKEN'))
 )
@@ -60,10 +60,11 @@ Guarde o ID e proteja o link. A consulta não devolve a URL. Se perder o link, u
 
 Para listar propostas em análise ou com pendências, use `api.proposals.list(status: %w[IN_ANALYSIS WAITING_DATA], limit: 20)`. A API ordena da mais recente para a mais antiga. Se houver outra página, use `next_cursor` como cursor da próxima consulta.
 
-| Recurso     | Métodos                                                             |
-| ----------- | ------------------------------------------------------------------- |
-| `proposals` | `create`, `list`, `get`, `journey`, `files`, `issue_link`, `cancel` |
-| `settings`  | `embed`, `update_embed`                                             |
+| Recurso                | Métodos                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `proposals`            | `create`, `list`, `get`, `journey`, `files`, `issue_link`, `cancel` |
+| `face_authentications` | `create`, `list`, `get`                                             |
+| `settings`             | `embed`, `update_embed`, `domain`, `update_domain`, `delete_domain` |
 
 ## Jornada embutida
 
@@ -89,6 +90,42 @@ link = embutida.embed_url
 - No app, substitua a origem por `"host": "app"` dentro de `embed` e use `@payzu/onboarding-react-native`. Na WebView, `returnUrl` é opcional. No navegador externo, use uma URL HTTPS cadastrada como Universal Link ou App Link.
 
 Com `embed`, a resposta traz `delivery = EMBEDDED` e `embedUrl`. A PayZu não envia o link ao titular. Sem `embed`, a resposta traz `delivery = LINK` e `journeyUrl`. A modalidade fica fixa na criação. Ao emitir outro link embutido, você pode indicar outro destino autorizado.
+
+## Autenticação facial
+
+Confira pela face a identidade de quem já é seu cliente, sem criar proposta. A credencial precisa do escopo `face:write` para iniciar e de `face:read` para consultar.
+
+```ruby
+face = api.face_authentications.create(
+  external_id: 'login:8842',
+  tax_id: '52998224725',
+  embed: { origin: 'https://app.suaempresa.com.br' }
+)
+link = face.capture_url
+```
+
+Entregue a `capture_url` pela sessão autenticada do cliente e mantenha o link fora de logs. Ele vale até `expires_at`. Na página, abra com `mountFaceVerification`, de `@payzu/onboarding-web`. No app, com `FaceVerificationView`, dos SDKs de React Native, iOS e Android.
+
+| Onde a captura abre               | O que enviar                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Por link, no navegador do cliente | Nada em `embed`.                                                                                             |
+| Dentro do seu app                 | `embed.host` igual a `app` e, para mostrar **Voltar ao app**, `embed.return_url` cadastrada em `returnUrls`. |
+| Dentro da sua página              | `embed.origin` com uma origem cadastrada em `allowedOrigins`.                                                |
+
+- Escolha um `external_id` por tentativa. Enquanto ela está aberta, repetir o mesmo corpo devolve uma `capture_url` nova, e a anterior deixa de abrir. Mudar os dados ou repetir uma tentativa encerrada gera `409 face_authentication_conflict`.
+- Com `company_tax_id`, a tentativa só é aprovada se a pessoa for sócia ou administradora da empresa.
+- O resultado chega no callback `face_authentication.updated`, que traz `face_authentication` no lugar de `proposal`. Você também pode consultar com `api.face_authentications.get(face.id)`. O `status` termina em `approved`, `rejected`, `expired` ou `canceled`. A tela fechada, por si só, não confirma a aprovação.
+
+## Domínio próprio
+
+Os links da abertura de conta e da autenticação facial podem sair no endereço da sua empresa. Peça um subdomínio seu com uma conta autorizada para `settings:write` e crie no DNS o CNAME que a resposta traz, sem proxy nem CDN na frente.
+
+```ruby
+pedido = api.settings.update_domain(host: 'conta.suaempresa.com.br')
+registro = pedido.pending.record # type, name e value
+```
+
+O serviço confere o registro, emite o certificado e passa a gerar os links nesse domínio. Você não muda nada na criação, na página nem no app. Até lá, os links saem no endereço em uso. `api.settings.domain` mostra o domínio ativo, o que está em ativação e, em `pending.problem`, o que falta. Mantenha o CNAME enquanto houver link enviado. Para voltar ao endereço padrão, use `api.settings.delete_domain`.
 
 ## Autenticação
 

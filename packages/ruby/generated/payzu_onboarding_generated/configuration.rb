@@ -72,8 +72,7 @@ module PayZuOnboardingGenerated
     # Default to false.
     attr_accessor :return_binary_data
 
-    # Set this to enable/disable debugging. When enabled (set to true), HTTP request/response
-    # details will be logged with `logger.debug` (see the `logger` attribute).
+    # Log operation, HTTP status and duration only. Separate Faraday logging middleware may expose credentials.
     # Default to false.
     #
     # @return [true, false]
@@ -265,10 +264,6 @@ module PayZuOnboardingGenerated
         {
           url: "https://api.abrirconta.payzu.com.br",
           description: "Produção",
-        },
-        {
-          url: "https://api.sandbox.abrirconta.payzu.com.br",
-          description: "Sandbox: as mesmas rotas, provedores simulados",
         }
       ]
     end
@@ -317,9 +312,6 @@ module PayZuOnboardingGenerated
     # ```
     # c.configure_faraday_connection do |conn|
     #   conn.use Faraday::HttpCache, shared_cache: false, logger: logger
-    #   conn.response :logger, nil, headers: true, bodies: true, log_level: :debug do |logger|
-    #     logger.filter(/(Authorization: )(.*)/, '\1[REDACTED]')
-    #   end
     # end
     #
     # c.configure_faraday_connection do |conn|
@@ -357,10 +349,8 @@ module PayZuOnboardingGenerated
     #
     # @example Use the `set_faraday_middleware` method to set middleware information
     #   config.set_faraday_middleware(:request, :retry, max: 3, methods: [:get, :post], retry_statuses: [503])
-    #   config.set_faraday_middleware(:response, :logger, nil, { bodies: true, log_level: :debug })
     #   config.set_faraday_middleware(:use, Faraday::HttpCache, store: Rails.cache, shared_cache: false)
     #   config.set_faraday_middleware(:insert, 0, FaradayMiddleware::FollowRedirects, { standards_compliant: true, limit: 1 })
-    #   config.set_faraday_middleware(:swap, 0, Faraday::Response::Logger)
     #   config.set_faraday_middleware(:delete, Faraday::Multipart::Middleware)
     #
     # @see https://github.com/lostisland/faraday/blob/v2.3.0/lib/faraday/rack_builder.rb#L92-L143

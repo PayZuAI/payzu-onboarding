@@ -37,9 +37,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(ProposalSummary, Integer, Hash)>] ProposalSummary data, response status code and response headers
     def cancel_proposal_with_http_info(id, proposal_action_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.cancel_proposal ...'
-      end
       # verify the required parameter 'id' is set
       if @api_client.config.client_side_validation && id.nil?
         fail ArgumentError, "Missing the required parameter 'id' when calling ProposalsApi.cancel_proposal"
@@ -87,9 +84,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#cancel_proposal\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -109,9 +103,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(ProposalCreated, Integer, Hash)>] ProposalCreated data, response status code and response headers
     def create_proposal_with_http_info(create_proposal_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.create_proposal ...'
-      end
       # verify the required parameter 'create_proposal_request' is set
       if @api_client.config.client_side_validation && create_proposal_request.nil?
         fail ArgumentError, "Missing the required parameter 'create_proposal_request' when calling ProposalsApi.create_proposal"
@@ -155,9 +146,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#create_proposal\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -181,9 +169,6 @@ module PayZuOnboardingGenerated
     # @option opts [String] :tax_id CPF ou CNPJ, com ou sem pontuação.
     # @return [Array<(ProposalDetail, Integer, Hash)>] ProposalDetail data, response status code and response headers
     def get_proposal_with_http_info(opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.get_proposal ...'
-      end
       if @api_client.config.client_side_validation && !opts[:'id'].nil? && opts[:'id'].to_s.length > 40
         fail ArgumentError, 'invalid value for "opts[:"id"]" when calling ProposalsApi.get_proposal, the character length must be smaller than or equal to 40.'
       end
@@ -245,9 +230,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#get_proposal\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -267,9 +249,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(ProposalJourney, Integer, Hash)>] ProposalJourney data, response status code and response headers
     def get_proposal_journey_with_http_info(id, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.get_proposal_journey ...'
-      end
       # verify the required parameter 'id' is set
       if @api_client.config.client_side_validation && id.nil?
         fail ArgumentError, "Missing the required parameter 'id' when calling ProposalsApi.get_proposal_journey"
@@ -308,9 +287,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#get_proposal_journey\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -332,9 +308,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(ProposalLinkIssued, Integer, Hash)>] ProposalLinkIssued data, response status code and response headers
     def issue_proposal_link_with_http_info(id, issue_link_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.issue_proposal_link ...'
-      end
       # verify the required parameter 'id' is set
       if @api_client.config.client_side_validation && id.nil?
         fail ArgumentError, "Missing the required parameter 'id' when calling ProposalsApi.issue_proposal_link"
@@ -382,9 +355,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#issue_proposal_link\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -404,9 +374,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(ProposalFiles, Integer, Hash)>] ProposalFiles data, response status code and response headers
     def list_proposal_files_with_http_info(id, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.list_proposal_files ...'
-      end
       # verify the required parameter 'id' is set
       if @api_client.config.client_side_validation && id.nil?
         fail ArgumentError, "Missing the required parameter 'id' when calling ProposalsApi.list_proposal_files"
@@ -445,9 +412,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#list_proposal_files\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -471,9 +435,6 @@ module PayZuOnboardingGenerated
     # @option opts [Array<String>] :status Status das propostas listadas, um ou vários (&#x60;?status&#x3D;A&amp;status&#x3D;B&#x60;); sem o filtro, todas.
     # @return [Array<(ProposalPage, Integer, Hash)>] ProposalPage data, response status code and response headers
     def list_proposals_with_http_info(opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.list_proposals ...'
-      end
       if @api_client.config.client_side_validation && !opts[:'limit'].nil? && opts[:'limit'] > 100
         fail ArgumentError, 'invalid value for "opts[:"limit"]" when calling ProposalsApi.list_proposals, must be smaller than or equal to 100.'
       end
@@ -531,9 +492,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#list_proposals\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
 
@@ -553,9 +511,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(ProposalDetail, Integer, Hash)>] ProposalDetail data, response status code and response headers
     def lookup_proposal_with_http_info(lookup_proposal_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: ProposalsApi.lookup_proposal ...'
-      end
       # verify the required parameter 'lookup_proposal_request' is set
       if @api_client.config.client_side_validation && lookup_proposal_request.nil?
         fail ArgumentError, "Missing the required parameter 'lookup_proposal_request' when calling ProposalsApi.lookup_proposal"
@@ -599,9 +554,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: ProposalsApi#lookup_proposal\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
   end

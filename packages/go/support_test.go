@@ -54,6 +54,20 @@ func (f *fakeAPI) recorded() []recordedCall {
 	return append([]recordedCall(nil), f.calls...)
 }
 
+var domainAnswer = map[string]any{
+	"active": nil,
+	"pending": map[string]any{
+		"host": "conta.loja.exemplo", "status": "pending_dns", "problem": "cname_not_found",
+		"record":       map[string]any{"type": "CNAME", "name": "conta.loja.exemplo", "value": "4f1c.dominios.exemplo"},
+		"requested_at": "2026-12-22T14:00:00.000Z", "last_checked_at": nil,
+	},
+}
+
+var faceAnswer = map[string]any{
+	"id": "face_1", "external_id": "login-1", "status": "approved", "tax_id": "52998224725",
+	"rejection_reason": nil, "finished_at": "2026-12-16T14:02:41.000Z",
+}
+
 func tokenAnswer(token string, expiresIn int) map[string]any {
 	return map[string]any{
 		"access_token":      token,

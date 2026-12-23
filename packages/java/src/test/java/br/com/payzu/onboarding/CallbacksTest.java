@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import br.com.payzu.onboarding.generated.model.CallbackAccountOpeningDelivered;
 import br.com.payzu.onboarding.generated.model.CallbackEnvelope;
+import br.com.payzu.onboarding.generated.model.CallbackFaceAuthenticationUpdated;
 import br.com.payzu.onboarding.generated.model.CallbackProposalDecided;
 import br.com.payzu.onboarding.generated.model.CallbackProposalKycRevoked;
 import br.com.payzu.onboarding.generated.model.CallbackProposalWaitingData;
@@ -65,6 +66,36 @@ class CallbacksTest {
         assertInstanceOf(CallbackProposalDecided.class, envelope.getActualInstance());
     assertEquals("APPROVED", event.getData().getStatus().getValue());
     assertEquals("prop_1", event.getProposal().getId());
+  }
+
+  @Test
+  void aceitaOResultadoDaAutenticacaoFacialQueNaoTemProposta() throws Exception {
+    long issued = NOW.getEpochSecond() - 2;
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("status", "approved");
+    data.put("rejection_reason", null);
+    Map<String, Object> updated = decided();
+    updated.put("event", "face_authentication.updated");
+    updated.remove("proposal");
+    updated.put("face_authentication", FakeApi.face());
+    updated.put("data", data);
+    CallbackFaceAuthenticationUpdated event =
+        assertInstanceOf(
+            CallbackFaceAuthenticationUpdated.class,
+            verify(updated, issued, null).getActualInstance());
+    assertEquals("login-1", event.getFaceAuthentication().getExternalId());
+    assertEquals("approved", event.getData().getStatus().getValue());
+
+    Map<String, Object> withProposal = decided();
+    withProposal.put("event", "face_authentication.updated");
+    withProposal.put("data", data);
+    Map<String, Object> withoutReason = new LinkedHashMap<>(updated);
+    withoutReason.put("data", Map.of("status", "approved"));
+    for (Map<String, Object> malformed : List.of(withProposal, withoutReason)) {
+      AccountOpeningException error =
+          assertThrows(AccountOpeningException.class, () -> verify(malformed, issued, null));
+      assertEquals(AccountOpeningException.Kind.INVALID_REQUEST, error.getKind());
+    }
   }
 
   @Test

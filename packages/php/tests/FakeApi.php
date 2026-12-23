@@ -38,7 +38,7 @@ final class FakeApi
             return Create::promiseFor(new Response(
                 $status,
                 ['content-type' => $status >= 400 ? 'application/problem+json' : 'application/json'],
-                json_encode($body, JSON_THROW_ON_ERROR),
+                $status === 204 ? '' : json_encode($body, JSON_THROW_ON_ERROR),
             ));
         });
 
@@ -92,6 +92,19 @@ final class FakeApi
             'version' => 3,
             'createdAt' => '2026-10-16T18:40:12.000Z',
             'updatedAt' => '2026-10-16T18:52:41.000Z',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function face(): array
+    {
+        return [
+            'id' => 'face_1',
+            'external_id' => 'login-1',
+            'status' => 'approved',
+            'tax_id' => '52998224725',
+            'rejection_reason' => null,
+            'finished_at' => '2026-12-16T14:02:41.000Z',
         ];
     }
 

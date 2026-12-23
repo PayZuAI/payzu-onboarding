@@ -6,6 +6,7 @@ namespace PayZu\Onboarding;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use PayZu\Onboarding\Generated\Api\FaceAuthenticationsApi;
 use PayZu\Onboarding\Generated\Api\ProposalsApi;
 use PayZu\Onboarding\Generated\Api\TenantSettingsApi;
 use PayZu\Onboarding\Generated\Configuration;
@@ -16,6 +17,7 @@ final class AccountOpening
     public const DEFAULT_TIMEOUT_SECONDS = 30.0;
 
     public readonly ProposalsResource $proposals;
+    public readonly FaceAuthenticationsResource $faceAuthentications;
     public readonly SettingsResource $settings;
 
     /** @var \Closure(): string */
@@ -38,6 +40,7 @@ final class AccountOpening
         $this->token = $auth->accessTokens($http, $host, self::required($audience, 'audience'), $scopes);
         $config = (new Configuration())->setHost($host);
         $this->proposals = new ProposalsResource($config, $this->token, new ProposalsApi($http, $config));
+        $this->faceAuthentications = new FaceAuthenticationsResource($config, $this->token, new FaceAuthenticationsApi($http, $config));
         $this->settings = new SettingsResource($config, $this->token, new TenantSettingsApi($http, $config));
     }
 

@@ -19,6 +19,108 @@ module PayZuOnboardingGenerated
     def initialize(api_client = ApiClient.default)
       @api_client = api_client
     end
+    # Remover o domínio próprio
+    # Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+    # @param [Hash] opts the optional parameters
+    # @return [nil]
+    def delete_domain_settings(opts = {})
+      delete_domain_settings_with_http_info(opts)
+      nil
+    end
+
+    # Remover o domínio próprio
+    # Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+    # @param [Hash] opts the optional parameters
+    # @return [Array<(nil, Integer, Hash)>] nil, response status code and response headers
+    def delete_domain_settings_with_http_info(opts = {})
+      # resource path
+      local_var_path = '/v1/settings/domain'
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/problem+json']) unless header_params['Accept']
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type]
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['oauth']
+
+      new_options = opts.merge(
+        :operation => :"TenantSettingsApi.delete_domain_settings",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:DELETE, local_var_path, new_options)
+      return data, status_code, headers
+    end
+
+    # Domínio próprio dos links
+    # O domínio em uso nos links da abertura de conta e da autenticação facial (`active`) e o que está em ativação (`pending`), com o registro de DNS a criar.
+    # @param [Hash] opts the optional parameters
+    # @return [DomainSettings]
+    def get_domain_settings(opts = {})
+      data, _status_code, _headers = get_domain_settings_with_http_info(opts)
+      data
+    end
+
+    # Domínio próprio dos links
+    # O domínio em uso nos links da abertura de conta e da autenticação facial (&#x60;active&#x60;) e o que está em ativação (&#x60;pending&#x60;), com o registro de DNS a criar.
+    # @param [Hash] opts the optional parameters
+    # @return [Array<(DomainSettings, Integer, Hash)>] DomainSettings data, response status code and response headers
+    def get_domain_settings_with_http_info(opts = {})
+      # resource path
+      local_var_path = '/v1/settings/domain'
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json', 'application/problem+json']) unless header_params['Accept']
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'DomainSettings'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['oauth']
+
+      new_options = opts.merge(
+        :operation => :"TenantSettingsApi.get_domain_settings",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
+      return data, status_code, headers
+    end
+
     # Páginas e apps autorizados a embutir a jornada
     # Uma proposta embutida (`embed`) só nasce para uma origem desta lista (`embed.origin`) ou para o app (`embed.host = app`), e um app só é devolvido a uma URL desta lista (`embed.returnUrl`, por prefixo de caminho). Com as listas vazias, só o app sem `returnUrl` embute a jornada.
     # @param [Hash] opts the optional parameters
@@ -33,9 +135,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(EmbedSettings, Integer, Hash)>] EmbedSettings data, response status code and response headers
     def get_embed_settings_with_http_info(opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: TenantSettingsApi.get_embed_settings ...'
-      end
       # resource path
       local_var_path = '/v1/settings/embed'
 
@@ -70,9 +169,68 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: TenantSettingsApi#get_embed_settings\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      return data, status_code, headers
+    end
+
+    # Pedir um domínio próprio
+    # Crie o registro de `pending.record` no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, `active.problem` traz `not_answering` e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+    # @param update_tenant_domain_request [UpdateTenantDomainRequest] 
+    # @param [Hash] opts the optional parameters
+    # @return [DomainSettings]
+    def update_domain_settings(update_tenant_domain_request, opts = {})
+      data, _status_code, _headers = update_domain_settings_with_http_info(update_tenant_domain_request, opts)
+      data
+    end
+
+    # Pedir um domínio próprio
+    # Crie o registro de &#x60;pending.record&#x60; no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, &#x60;active.problem&#x60; traz &#x60;not_answering&#x60; e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+    # @param update_tenant_domain_request [UpdateTenantDomainRequest] 
+    # @param [Hash] opts the optional parameters
+    # @return [Array<(DomainSettings, Integer, Hash)>] DomainSettings data, response status code and response headers
+    def update_domain_settings_with_http_info(update_tenant_domain_request, opts = {})
+      # verify the required parameter 'update_tenant_domain_request' is set
+      if @api_client.config.client_side_validation && update_tenant_domain_request.nil?
+        fail ArgumentError, "Missing the required parameter 'update_tenant_domain_request' when calling TenantSettingsApi.update_domain_settings"
       end
+      # resource path
+      local_var_path = '/v1/settings/domain'
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json', 'application/problem+json']) unless header_params['Accept']
+      # HTTP header 'Content-Type'
+      content_type = @api_client.select_header_content_type(['application/json'])
+      if !content_type.nil?
+          header_params['Content-Type'] = content_type
+      end
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body] || @api_client.object_to_http_body(update_tenant_domain_request)
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'DomainSettings'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['oauth']
+
+      new_options = opts.merge(
+        :operation => :"TenantSettingsApi.update_domain_settings",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:PUT, local_var_path, new_options)
       return data, status_code, headers
     end
 
@@ -92,9 +250,6 @@ module PayZuOnboardingGenerated
     # @param [Hash] opts the optional parameters
     # @return [Array<(EmbedSettings, Integer, Hash)>] EmbedSettings data, response status code and response headers
     def update_embed_settings_with_http_info(update_embed_settings_request, opts = {})
-      if @api_client.config.debugging
-        @api_client.config.logger.debug 'Calling API: TenantSettingsApi.update_embed_settings ...'
-      end
       # verify the required parameter 'update_embed_settings_request' is set
       if @api_client.config.client_side_validation && update_embed_settings_request.nil?
         fail ArgumentError, "Missing the required parameter 'update_embed_settings_request' when calling TenantSettingsApi.update_embed_settings"
@@ -138,9 +293,6 @@ module PayZuOnboardingGenerated
       )
 
       data, status_code, headers = @api_client.call_api(:PUT, local_var_path, new_options)
-      if @api_client.config.debugging
-        @api_client.config.logger.debug "API called: TenantSettingsApi#update_embed_settings\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
-      end
       return data, status_code, headers
     end
   end

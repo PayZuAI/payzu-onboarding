@@ -40,7 +40,9 @@ import java.lang.ref.WeakReference
 /**
  * A verificação facial dentro do app em tela cheia. Encerra imediatamente a tentativa com [ClosedReason.CANCELED]
  * quando a Activity vai para segundo plano (`onStop`), preservando diálogos transitórios do sistema como o pedido de
- * permissão de câmera (`onPause`). Chame [destroy] ao sair.
+ * permissão de câmera (`onPause`). Girar a tela não encerra a tentativa: abra a mesma sessão na Activity recriada. Chame
+ * [destroy] ao sair. Depois de um [FaceVerificationEvent.Kind.Error], a captura pode já ter sido enviada: sair da tela
+ * não cancela a tentativa no servidor.
  *
  * Para isolar tentativas no Android, esta view limpa `WebStorage` e `CookieManager` da WebView (escopo do processo do
  * app) antes de abrir cada sessão e no encerramento.
@@ -54,6 +56,7 @@ public class FaceVerificationView(
   private var webView: WebView? = null
   private var overlay: View? = null
   private var closed = false
+  private var hasPageError = false
   private var sessionToken = 0
   private var loadGeneration = 0
   private var registeredApplication: Application? = null
@@ -81,6 +84,7 @@ public class FaceVerificationView(
     destroy()
     this.session = session
     closed = false
+    hasPageError = false
     sessionToken += 1
     val currentToken = sessionToken
     loadGeneration += 1
@@ -112,12 +116,17 @@ public class FaceVerificationView(
 
   /**
    * Notifica o cancelamento no backend (best-effort), desmonta a WebView e avisa [ClosedReason.CANCELED] uma única vez.
+   * Enquanto a Activity é recriada por mudança de configuração, só desmonta a WebView.
    */
   public fun cancelForBackground() {
     val active = session ?: return
     if (closed) return
+    if (isHostBeingRecreated()) {
+      destroy()
+      return
+    }
     closed = true
-    cancelNotifier(active.url)
+    if (!hasPageError) cancelNotifier(active.url)
     destroy()
     listener?.onEvent(
       FaceVerificationEvent(
@@ -131,7 +140,7 @@ public class FaceVerificationView(
     val active = session
     if (active != null && !closed && model?.canLoad == true) {
       closed = true
-      cancelNotifier(active.url)
+      if (!hasPageError && !isHostBeingRecreated()) cancelNotifier(active.url)
     }
     sessionToken += 1
     loadGeneration += 1
@@ -164,6 +173,7 @@ public class FaceVerificationView(
     val active = session ?: return
     if (closed) return
     val mapped = FaceVerificationEvent.from(event, verificationId = active.verificationId) ?: return
+    if (mapped.kind is FaceVerificationEvent.Kind.Error) hasPageError = true
     if (mapped.kind is FaceVerificationEvent.Kind.Closed) {
       closed = true
       destroy()
@@ -326,6 +336,8 @@ public class FaceVerificationView(
       application.unregisterActivityLifecycleCallbacks(callbacks)
     }
   }
+
+  private fun isHostBeingRecreated(): Boolean = findActivity(context)?.isChangingConfigurations == true
 
   private fun findActivity(start: Context): Activity? {
     var current: Context? = start

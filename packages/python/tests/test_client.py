@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import traceback
+from datetime import datetime, timedelta, timezone
 
 import pytest
-from conftest import DETAIL, JOURNEY, SUMMARY, Call, FakeApi, token_response
+from conftest import DETAIL, DOMAIN, FACE, JOURNEY, SUMMARY, Call, FakeApi, token_response
 
 from payzu_onboarding import AccountOpening, AccountOpeningError, IdToken, StaticToken
 from payzu_onboarding.generated.models import CreateProposalRequest
@@ -49,6 +50,50 @@ def test_monta_rota_query_e_bearer_das_leituras(fake_api: FakeApi) -> None:
     assert fake_api.calls[2].headers["content-type"] == "application/json"
     assert all(call.headers["authorization"] == "Bearer api-token" for call in fake_api.calls)
     assert fake_api.calls[0].headers["user-agent"].startswith("payzu-onboarding-python/")
+
+
+def test_autenticacao_facial_cria_lista_com_filtros_e_consulta_por_id(fake_api: FakeApi) -> None:
+    capture_url = "https://verificacao.cliente.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=y"
+    created_answer = {
+        "id": "face_1",
+        "external_id": "login-1",
+        "status": "pending",
+        "capture_url": capture_url,
+        "expires_at": "2026-12-16T14:15:00.000Z",
+    }
+
+    def respond(call: Call) -> tuple[int, object]:
+        if call.method == "POST":
+            return 201, created_answer
+        return 200, {"items": [], "next_cursor": "c_2"} if "?" in call.path else FACE
+
+    fake_api.respond = respond
+    faces = client_of(fake_api).face_authentications
+    request = {
+        "external_id": "login-1",
+        "tax_id": "52998224725",
+        "embed": {"host": "app", "return_url": "meuapp://face"},
+    }
+    created = faces.create(request)
+    page = faces.list(
+        status="approved",
+        created_from=datetime(2026, 12, 16, tzinfo=timezone(timedelta(hours=-3))),
+        created_to=datetime(2026, 12, 17, tzinfo=timezone.utc),
+        limit=10,
+    )
+    face = faces.get("face_1")
+    assert (created.capture_url, created.status) == (capture_url, "pending")
+    assert page.next_cursor == "c_2"
+    assert (face.external_id, face.status, face.tax_id) == ("login-1", "approved", "52998224725")
+    assert fake_api.calls[0].body == request
+    assert [f"{call.method} {call.path}" for call in fake_api.calls] == [
+        "POST /v1/face/authentications",
+        "GET /v1/face/authentications?status=approved&created_from=2026-12-16T00%3A00%3A00-03%3A00"
+        "&created_to=2026-12-17T00%3A00%3A00%2B00%3A00&limit=10",
+        "GET /v1/face/authentications/face_1",
+    ]
+    with pytest.raises(AccountOpeningError, match=r"campo desconhecido 'embed\.returnUrl'"):
+        faces.create({**request, "embed": {"host": "app", "returnUrl": "meuapp://face"}})
 
 
 def test_consulta_recusada_mantem_documento_fora_da_url(fake_api: FakeApi) -> None:
@@ -157,6 +202,23 @@ def test_jornada_embutida_cadastro_criacao_e_link_novo(fake_api: FakeApi) -> Non
     assert fake_api.calls[2].body["embed"] == {"origin": "https://erp.exemplo.com.br"}
     assert "journey" not in fake_api.calls[2].body
     assert fake_api.calls[3].body == {"embed": {"host": "app", "returnUrl": "meuapp://abertura"}}
+
+
+def test_dominio_proprio_pede_le_e_remove(fake_api: FakeApi) -> None:
+    fake_api.respond = lambda call: (204, None) if call.method == "DELETE" else (200, DOMAIN)
+    settings = client_of(fake_api).settings
+    asked = settings.update_domain({"host": "conta.loja.exemplo"})
+    read = settings.domain()
+    settings.delete_domain()
+    assert asked.active is None
+    assert read.pending is not None
+    assert (read.pending.status, read.pending.record.value) == ("pending_dns", "4f1c.dominios.exemplo")
+    assert [f"{call.method} {call.path}" for call in fake_api.calls] == [
+        "PUT /v1/settings/domain",
+        "GET /v1/settings/domain",
+        "DELETE /v1/settings/domain",
+    ]
+    assert fake_api.calls[0].body == {"host": "conta.loja.exemplo"}
 
 
 def test_corpo_fora_do_contrato_e_recusado_sem_ir_a_api(fake_api: FakeApi) -> None:

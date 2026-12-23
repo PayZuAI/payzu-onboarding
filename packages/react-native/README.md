@@ -1,6 +1,6 @@
 # @payzu/onboarding-react-native
 
-Abra o cadastro da PayZu no seu app iOS ou Android com `AccountOpeningView`. A tela informa o andamento. O seu servidor cria a proposta, entrega o link ao app e confirma o resultado.
+Abra o cadastro da PayZu no seu app iOS ou Android com `AccountOpeningView` e a verificação facial com `FaceVerificationView`. A tela informa o andamento. O seu servidor cria a proposta ou a autenticação facial, entrega o link ao app e confirma o resultado.
 
 ## Requisitos
 
@@ -31,7 +31,7 @@ npx expo install react-native-webview
 npx expo install expo-web-browser
 ```
 
-A versão 0.2.0 interpreta os endereços da jornada e de retorno no iOS e Android sem alterar a implementação global de `URL` do app.
+O pacote interpreta os endereços da jornada e de retorno no iOS e Android sem alterar a implementação global de `URL` do app.
 
 ## Permissões
 
@@ -138,6 +138,38 @@ Use o endereço HTTPS exato de `embed.returnUrl` da proposta. Se ele estiver aus
 
 No iOS, a volta por Universal Link exige iOS 17.4 ou superior e uma versão de `expo-web-browser` com suporte a `preferUniversalLinks`. Use a WebView quando o dispositivo ou a versão do Expo não oferecer esse recurso.
 
+## Verificação facial
+
+Para conferir a identidade de quem já é seu cliente, [inicie a autenticação facial no servidor](../node/README.md#autenticação-facial) com `embed: { host: 'app' }` e entregue a `capture_url` ao app. O hook busca o link quando a pessoa toca no botão.
+
+```tsx
+import { Button } from 'react-native';
+import { FaceVerificationView, useFaceVerification } from '@payzu/onboarding-react-native';
+
+export function ConfirmarIdentidade({ iniciar }: { iniciar: () => Promise<{ url: string; verificationId?: string }> }) {
+  const face = useFaceVerification({ fetchSession: iniciar });
+  if (face.status === 'open' && face.viewProps) return <FaceVerificationView {...face.viewProps} />;
+  return <Button title="Confirmar identidade" onPress={() => void face.present()} />;
+}
+```
+
+`iniciar` chama o seu servidor e devolve `{ url: capture_url, verificationId: id }`. Se você já tem o link, use a view direto: `<FaceVerificationView url={captureUrl} onEvent={handle} onReturn={fechar} />`. As telas de carregando e erro são as mesmas da abertura de conta.
+
+| `status`   | Quando                                                                                                           | O que fazer                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `idle`     | Antes de `present()` ou depois de `dismiss()`/`reset()`.                                                         | Mostrar o botão.                                   |
+| `loading`  | `fetchSession` em curso.                                                                                         | Esperar.                                           |
+| `open`     | Há link; a view está na tela.                                                                                    | Renderizar `viewProps`.                            |
+| `closed`   | `reason: 'completed'`: a captura terminou. `'expired'`: o prazo passou. `'canceled'`: a tentativa foi encerrada. | Consultar o resultado no servidor.                 |
+| `returned` | A pessoa tocou em "Voltar ao app".                                                                               | Fechar a view e consultar o resultado no servidor. |
+| `error`    | `fetchSession` lançou (`face.error`).                                                                            | Mostrar o erro do app e oferecer `retry()`.        |
+
+`completed` indica o fim da captura, não a aprovação. O resultado chega no callback `face_authentication.updated` ou em `faceAuthentications.get(id)`, no servidor.
+
+- **Sair da tela encerra a tentativa.** Quando o app vai para segundo plano ou a view sai da tela, a captura é cancelada e o estado vira `closed` com `canceled`. Depois de um evento `error`, o estado é o mesmo, mas a tentativa pode seguir aberta: o servidor a consulta antes de iniciar outra. Para tentar de novo, o servidor precisa de um `external_id` novo.
+- **No Android, peça a câmera antes de abrir** (`PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA)`). Sem a permissão, a ida para segundo plano não encerra a tentativa, porque o próprio pedido de permissão pausa o app.
+- **A sessão não fica guardada.** A view usa a `WebView` em modo anônimo. No Android, isso também limpa os cookies e o cache das outras `WebView`s do app.
+
 ## Eventos
 
 | `type`             | Campos                                              | Significado                                                                                                                                                       |
@@ -151,9 +183,7 @@ No iOS, a volta por Universal Link exige iOS 17.4 ou superior e uma versão de `
 | `external-link`    | `url`                                               | A pessoa abriu ajuda ou termos; a view abre no navegador do sistema.                                                                                              |
 | `error`            | `code`                                              | A página já mostrou o erro e, quando cabe, "Tentar de novo"; não mostre `code`.                                                                                   |
 
-O campo `proposalId` pode vir como `null`. Guarde no servidor o ID da proposta associada à sessão do cliente. Para confirmar a decisão, use o [callback](https://docs.payzu.com.br/docs/onboarding/callbacks) ou [consulte a proposta](https://docs.payzu.com.br/docs/onboarding/consultar-proposta) com `api.proposals.get({ id })` no SDK Node.js 0.2.0. Essa chamada usa `GET /v1/proposals/lookup`.
-
-Na verificação facial, `closed` pode indicar `completed` ou `canceled`. Esses motivos descrevem o fim da captura. A aprovação da proposta depende da resposta do servidor.
+O campo `proposalId` pode vir como `null`. Guarde no servidor o ID da proposta associada à sessão do cliente. Para confirmar a decisão, use o [callback](https://docs.payzu.com.br/docs/onboarding/callbacks) ou [consulte a proposta](https://docs.payzu.com.br/docs/onboarding/consultar-proposta) com `api.proposals.get({ id })` no SDK Node.js. Essa chamada usa `GET /v1/proposals/lookup`.
 
 ## Estados
 
@@ -177,7 +207,7 @@ Um link novo pede o código de confirmação de novo (`session-required`) e reto
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A página não carregou                | `onLoadError` com `kind` (`network` com `code`/`description` do sistema, `http` com `status`, `crash`, `timeout`); a view mostra o erro e o botão. No hook, `opening.loadError`; o `status` segue `open`. |
 | `fetchSession` falhou                | `status: 'error'`, causa em `opening.error`.                                                                                                                                                              |
-| `embedUrl` não é de app              | `AccountOpeningView` lança na montagem: crie a proposta (ou emita o link) com `embed.host = 'app'`.                                                                                                       |
+| O link não é de app                  | `AccountOpeningView` e `FaceVerificationView` lançam na montagem: peça o link com `embed.host = 'app'`.                                                                                                   |
 | A API recusou algo dentro da jornada | Evento `error { code }`; a página já tratou.                                                                                                                                                              |
 
 ## Expo e Expo Go
@@ -196,7 +226,7 @@ Instale a versão que o Expo fixa (`npx expo install react-native-webview`).
 ## Problemas comuns
 
 - **Tela branca:** a view precisa de altura. Ponha-a numa tela inteira (`flex: 1`); dentro de um `ScrollView` ela fica com altura zero.
-- **"Este embedUrl não é de app":** a proposta foi criada com `embed.origin` (página). Para o app, `embed: { host: 'app' }`.
+- **"Este link não é de app":** o link foi pedido com `embed.origin` (página). Para o app, `embed: { host: 'app' }`.
 - **Erro `http` 403:** a assinatura do link não é deste destino (link trocado por `issueLink`, ou `embed.returnUrl` diferente do cadastrado). Peça um link novo ao backend.
 - **A câmera não abre no Android:** falta `android.permission.CAMERA` no manifesto do app (o plugin do Expo escreve; no React Native CLI é à mão).
 - **O app fecha ao abrir a câmera no iOS:** falta `NSCameraUsageDescription` no `Info.plist`.
@@ -204,12 +234,9 @@ Instale a versão que o Expo fixa (`npx expo install react-native-webview`).
 - **Metro antigo não resolve `@payzu/onboarding-react-native/expo`:** até o React Native 0.78 o Metro ignora `exports`; os arquivos `expo.js`/`expo.d.ts` na raiz do pacote cobrem isso, nada a configurar.
 - **Links externos:** ajuda e termos abrem no navegador do sistema (`Linking.openURL`); a `WebView` nunca sai da jornada.
 
-## Sandbox
-
-No backend, aponte `baseUrl` para o sandbox fornecido pela PayZu. A jornada é a mesma: o código de confirmação é fixo (`000000`), a captura de documento e selfie é simulada e a abertura no banco anda sozinha. Documentos de teste no README do pacote Node.
-
 ## Como a WebView é protegida
 
+- O link abre em qualquer domínio, inclusive no [seu](../node/README.md#domínio-próprio). Não há lista de endereços para configurar no app.
 - Só a jornada navega no quadro principal; o que sai dela abre no navegador do sistema (`Linking`), e a volta ao app (`returnUrl`) é interceptada e vira `onReturn`.
 - Os quadros internos da página (captura, página do banco) não são barrados.
 - Cada `WebView` recebe um nonce injetado no quadro principal; só mensagens com ele chegam ao app.

@@ -68,6 +68,11 @@ final class FakeApi implements AutoCloseable {
                   body);
           calls.add(call);
           Answer answer = respond.apply(call);
+          if (answer.status == 204) {
+            exchange.sendResponseHeaders(answer.status, -1);
+            exchange.close();
+            return;
+          }
           byte[] payload = JSON.writeValueAsString(answer.body).getBytes(StandardCharsets.UTF_8);
           exchange
               .getResponseHeaders()
@@ -97,6 +102,33 @@ final class FakeApi implements AutoCloseable {
         "token_type", "Bearer",
         "expires_in", expiresIn,
         "scope", "proposals:read");
+  }
+
+  static Map<String, Object> domain() {
+    Map<String, Object> pending = new java.util.LinkedHashMap<>();
+    pending.put("host", "conta.loja.exemplo");
+    pending.put("status", "pending_dns");
+    pending.put("problem", "cname_not_found");
+    pending.put(
+        "record",
+        Map.of("type", "CNAME", "name", "conta.loja.exemplo", "value", "4f1c.dominios.exemplo"));
+    pending.put("requested_at", "2026-12-22T14:00:00.000Z");
+    pending.put("last_checked_at", null);
+    Map<String, Object> domain = new java.util.LinkedHashMap<>();
+    domain.put("active", null);
+    domain.put("pending", pending);
+    return domain;
+  }
+
+  static Map<String, Object> face() {
+    Map<String, Object> face = new java.util.LinkedHashMap<>();
+    face.put("id", "face_1");
+    face.put("external_id", "login-1");
+    face.put("status", "approved");
+    face.put("tax_id", "52998224725");
+    face.put("rejection_reason", null);
+    face.put("finished_at", "2026-12-16T14:02:41.000Z");
+    return face;
   }
 
   static Map<String, Object> summary() {

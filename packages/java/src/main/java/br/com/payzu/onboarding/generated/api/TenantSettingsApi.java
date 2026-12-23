@@ -18,9 +18,11 @@ import br.com.payzu.onboarding.generated.ApiResponse;
 import br.com.payzu.onboarding.generated.Configuration;
 import br.com.payzu.onboarding.generated.Pair;
 
+import br.com.payzu.onboarding.generated.model.DomainSettings;
 import br.com.payzu.onboarding.generated.model.EmbedSettings;
 import br.com.payzu.onboarding.generated.model.Problem;
 import br.com.payzu.onboarding.generated.model.UpdateEmbedSettingsRequest;
+import br.com.payzu.onboarding.generated.model.UpdateTenantDomainRequest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -165,6 +167,210 @@ public class TenantSettingsApi {
   }
 
   /**
+   * Remover o domínio próprio
+   * Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+   * @throws ApiException if fails to make API call
+   */
+  public void deleteDomainSettings() throws ApiException {
+    deleteDomainSettings(null);
+  }
+
+  /**
+   * Remover o domínio próprio
+   * Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+   * @param headers Optional headers to include in the request
+   * @throws ApiException if fails to make API call
+   */
+  public void deleteDomainSettings(Map<String, String> headers) throws ApiException {
+    deleteDomainSettingsWithHttpInfo(headers);
+  }
+
+  /**
+   * Remover o domínio próprio
+   * Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+   * @return ApiResponse&lt;Void&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<Void> deleteDomainSettingsWithHttpInfo() throws ApiException {
+    return deleteDomainSettingsWithHttpInfo(null);
+  }
+
+  /**
+   * Remover o domínio próprio
+   * Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;Void&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<Void> deleteDomainSettingsWithHttpInfo(Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = deleteDomainSettingsRequestBuilder(headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("deleteDomainSettings", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody != null) {
+          localVarResponseBody.readAllBytes();
+        }
+        return new ApiResponse<>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            null
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder deleteDomainSettingsRequestBuilder(Map<String, String> headers) throws ApiException {
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/v1/settings/domain";
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    localVarRequestBuilder.header("Accept", "application/problem+json");
+
+    localVarRequestBuilder.method("DELETE", HttpRequest.BodyPublishers.noBody());
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
+   * Domínio próprio dos links
+   * O domínio em uso nos links da abertura de conta e da autenticação facial (&#x60;active&#x60;) e o que está em ativação (&#x60;pending&#x60;), com o registro de DNS a criar.
+   * @return DomainSettings
+   * @throws ApiException if fails to make API call
+   */
+  public DomainSettings getDomainSettings() throws ApiException {
+    return getDomainSettings(null);
+  }
+
+  /**
+   * Domínio próprio dos links
+   * O domínio em uso nos links da abertura de conta e da autenticação facial (&#x60;active&#x60;) e o que está em ativação (&#x60;pending&#x60;), com o registro de DNS a criar.
+   * @param headers Optional headers to include in the request
+   * @return DomainSettings
+   * @throws ApiException if fails to make API call
+   */
+  public DomainSettings getDomainSettings(Map<String, String> headers) throws ApiException {
+    ApiResponse<DomainSettings> localVarResponse = getDomainSettingsWithHttpInfo(headers);
+    return localVarResponse.getData();
+  }
+
+  /**
+   * Domínio próprio dos links
+   * O domínio em uso nos links da abertura de conta e da autenticação facial (&#x60;active&#x60;) e o que está em ativação (&#x60;pending&#x60;), com o registro de DNS a criar.
+   * @return ApiResponse&lt;DomainSettings&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<DomainSettings> getDomainSettingsWithHttpInfo() throws ApiException {
+    return getDomainSettingsWithHttpInfo(null);
+  }
+
+  /**
+   * Domínio próprio dos links
+   * O domínio em uso nos links da abertura de conta e da autenticação facial (&#x60;active&#x60;) e o que está em ativação (&#x60;pending&#x60;), com o registro de DNS a criar.
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;DomainSettings&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<DomainSettings> getDomainSettingsWithHttpInfo(Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = getDomainSettingsRequestBuilder(headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("getDomainSettings", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody == null) {
+          return new ApiResponse<DomainSettings>(
+              localVarResponse.statusCode(),
+              localVarResponse.headers().map(),
+              null
+          );
+        }
+
+        
+        
+        String responseBody = new String(localVarResponseBody.readAllBytes());
+        DomainSettings responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<DomainSettings>() {});
+        
+
+        return new ApiResponse<DomainSettings>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            responseValue
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder getDomainSettingsRequestBuilder(Map<String, String> headers) throws ApiException {
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/v1/settings/domain";
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    localVarRequestBuilder.header("Accept", "application/json, application/problem+json");
+
+    localVarRequestBuilder.method("GET", HttpRequest.BodyPublishers.noBody());
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
    * Páginas e apps autorizados a embutir a jornada
    * Uma proposta embutida (&#x60;embed&#x60;) só nasce para uma origem desta lista (&#x60;embed.origin&#x60;) ou para o app (&#x60;embed.host &#x3D; app&#x60;), e um app só é devolvido a uma URL desta lista (&#x60;embed.returnUrl&#x60;, por prefixo de caminho). Com as listas vazias, só o app sem &#x60;returnUrl&#x60; embute a jornada.
    * @return EmbedSettings
@@ -262,6 +468,129 @@ public class TenantSettingsApi {
     localVarRequestBuilder.header("Accept", "application/json, application/problem+json");
 
     localVarRequestBuilder.method("GET", HttpRequest.BodyPublishers.noBody());
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
+   * Pedir um domínio próprio
+   * Crie o registro de &#x60;pending.record&#x60; no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, &#x60;active.problem&#x60; traz &#x60;not_answering&#x60; e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+   * @param updateTenantDomainRequest  (required)
+   * @return DomainSettings
+   * @throws ApiException if fails to make API call
+   */
+  public DomainSettings updateDomainSettings(@javax.annotation.Nonnull UpdateTenantDomainRequest updateTenantDomainRequest) throws ApiException {
+    return updateDomainSettings(updateTenantDomainRequest, null);
+  }
+
+  /**
+   * Pedir um domínio próprio
+   * Crie o registro de &#x60;pending.record&#x60; no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, &#x60;active.problem&#x60; traz &#x60;not_answering&#x60; e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+   * @param updateTenantDomainRequest  (required)
+   * @param headers Optional headers to include in the request
+   * @return DomainSettings
+   * @throws ApiException if fails to make API call
+   */
+  public DomainSettings updateDomainSettings(@javax.annotation.Nonnull UpdateTenantDomainRequest updateTenantDomainRequest, Map<String, String> headers) throws ApiException {
+    ApiResponse<DomainSettings> localVarResponse = updateDomainSettingsWithHttpInfo(updateTenantDomainRequest, headers);
+    return localVarResponse.getData();
+  }
+
+  /**
+   * Pedir um domínio próprio
+   * Crie o registro de &#x60;pending.record&#x60; no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, &#x60;active.problem&#x60; traz &#x60;not_answering&#x60; e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+   * @param updateTenantDomainRequest  (required)
+   * @return ApiResponse&lt;DomainSettings&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<DomainSettings> updateDomainSettingsWithHttpInfo(@javax.annotation.Nonnull UpdateTenantDomainRequest updateTenantDomainRequest) throws ApiException {
+    return updateDomainSettingsWithHttpInfo(updateTenantDomainRequest, null);
+  }
+
+  /**
+   * Pedir um domínio próprio
+   * Crie o registro de &#x60;pending.record&#x60; no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, &#x60;active.problem&#x60; traz &#x60;not_answering&#x60; e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.
+   * @param updateTenantDomainRequest  (required)
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;DomainSettings&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<DomainSettings> updateDomainSettingsWithHttpInfo(@javax.annotation.Nonnull UpdateTenantDomainRequest updateTenantDomainRequest, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = updateDomainSettingsRequestBuilder(updateTenantDomainRequest, headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("updateDomainSettings", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody == null) {
+          return new ApiResponse<DomainSettings>(
+              localVarResponse.statusCode(),
+              localVarResponse.headers().map(),
+              null
+          );
+        }
+
+        
+        
+        String responseBody = new String(localVarResponseBody.readAllBytes());
+        DomainSettings responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<DomainSettings>() {});
+        
+
+        return new ApiResponse<DomainSettings>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            responseValue
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder updateDomainSettingsRequestBuilder(@javax.annotation.Nonnull UpdateTenantDomainRequest updateTenantDomainRequest, Map<String, String> headers) throws ApiException {
+    // verify the required parameter 'updateTenantDomainRequest' is set
+    if (updateTenantDomainRequest == null) {
+      throw new ApiException(400, "Missing the required parameter 'updateTenantDomainRequest' when calling updateDomainSettings");
+    }
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/v1/settings/domain";
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    localVarRequestBuilder.header("Content-Type", "application/json");
+    localVarRequestBuilder.header("Accept", "application/json, application/problem+json");
+
+    try {
+      byte[] localVarPostBody = memberVarObjectMapper.writeValueAsBytes(updateTenantDomainRequest);
+      localVarRequestBuilder.method("PUT", HttpRequest.BodyPublishers.ofByteArray(localVarPostBody));
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }

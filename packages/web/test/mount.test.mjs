@@ -3,8 +3,15 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { IFRAME_ALLOW, embedTargetOf, mount, parseBridgeMessage, requestMotionPermission } from '../dist/index.js';
-import { AccountOpeningFrame } from '../dist/react.js';
+import {
+  IFRAME_ALLOW,
+  embedTargetOf,
+  mount,
+  mountFaceVerification,
+  parseBridgeMessage,
+  requestMotionPermission,
+} from '../dist/index.js';
+import { AccountOpeningFrame, FaceVerificationFrame } from '../dist/react.js';
 
 const HOST = 'https://hub.exemplo.com.br';
 const PAGE = 'https://abrirconta.exemplo.com.br';
@@ -77,7 +84,7 @@ describe('mount', () => {
   });
 
   it('recusa o que não é embedUrl', () => {
-    assert.throws(() => embedTargetOf(`${PAGE}/tok_123`), /não é um embedUrl/);
+    assert.throws(() => embedTargetOf(`${PAGE}/tok_123`), /não é um link embutido/);
   });
 
   it('recusa link sem token, com destino ambíguo ou fora de HTTPS antes de montar o iframe', () => {
@@ -117,6 +124,90 @@ describe('mount', () => {
     );
     assert.equal(events[0].proposalId, 'prop_1');
     assert.equal(events[1].total, 5);
+  });
+});
+
+describe('mountFaceVerification', () => {
+  it('avisa uma vez quando a página não responde em 30 s, e cala depois do primeiro evento ou de desmontar', (test) => {
+    dom.window.setTimeout = (...input) => setTimeout(...input);
+    dom.window.clearTimeout = (timer) => clearTimeout(timer);
+    test.mock.timers.enable({ apis: ['setTimeout'] });
+    const events = { silent: [], ready: [], unmounted: [] };
+    const container = document.getElementById('box');
+    mountFaceVerification({ container, url, verificationId: 'face_1', onEvent: (event) => events.silent.push(event) });
+    const ready = mount({ container, url, onEvent: (event) => events.ready.push(event.type) });
+    deliver(ready.iframe, envelope({ type: 'ready' }));
+    mount({ container, url, onEvent: (event) => events.unmounted.push(event) }).unmount();
+    test.mock.timers.tick(29_999);
+    assert.deepEqual(events.silent, []);
+    test.mock.timers.tick(60_000);
+    assert.deepEqual(events, {
+      silent: [{ type: 'error', code: 'page_load_timeout', verificationId: 'face_1' }],
+      ready: ['ready'],
+      unmounted: [],
+    });
+  });
+
+  it('desenha a facial no domínio do cliente e entrega só os eventos dela, com o id da tentativa', () => {
+    const page = 'https://conta.loja.exemplo';
+    const link = url.replace(PAGE, page);
+    const events = [];
+    const frame = mountFaceVerification({
+      container: document.getElementById('box'),
+      url: link,
+      verificationId: 'face_1',
+      onEvent: (event) => events.push(event),
+    });
+    assert.equal(frame.iframe.src, link);
+    assert.equal(frame.iframe.title, 'Verificação facial');
+    assert.equal(frame.iframe.getAttribute('allow'), IFRAME_ALLOW);
+    deliver(frame.iframe, envelope({ type: 'ready', proposalId: null }), page);
+    deliver(frame.iframe, envelope({ type: 'submitted' }), page);
+    deliver(frame.iframe, envelope({ type: 'closed', reason: 'canceled' }), PAGE);
+    deliver(frame.iframe, envelope({ type: 'closed', reason: 'completed', proposalId: null }), page);
+    frame.unmount();
+    assert.equal(document.querySelectorAll('iframe').length, 0);
+    assert.deepEqual(events, [
+      { type: 'ready', verificationId: 'face_1' },
+      { type: 'closed', reason: 'completed', verificationId: 'face_1' },
+    ]);
+  });
+});
+
+describe('domínio próprio do cliente', () => {
+  it('a abertura monta em qualquer domínio, sem lista de host, e ouve só a origem do link', () => {
+    for (const page of ['https://conta.loja.exemplo', 'https://verificacao.cliente.com.br']) {
+      const events = [];
+      const frame = mount({
+        container: document.getElementById('box'),
+        url: url.replace(PAGE, page),
+        onEvent: (event) => events.push(event.type),
+      });
+      deliver(frame.iframe, envelope({ type: 'ready' }), page);
+      deliver(frame.iframe, envelope({ type: 'submitted' }), PAGE);
+      frame.unmount();
+      assert.deepEqual(events, ['ready']);
+    }
+  });
+});
+
+describe('FaceVerificationFrame', () => {
+  it('monta pela URL, entrega os eventos com o id e sai com o componente', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.getElementById('box');
+    const root = createRoot(container);
+    const events = [];
+    const onEvent = (event) => events.push(event);
+    try {
+      await act(() => root.render(createElement(FaceVerificationFrame, { url, verificationId: 'face_1', onEvent })));
+      deliver(container.querySelector('iframe'), envelope({ type: 'closed', reason: 'expired', proposalId: null }));
+      assert.deepEqual(events, [{ type: 'closed', reason: 'expired', verificationId: 'face_1' }]);
+      await act(() => root.render(null));
+      assert.equal(container.querySelector('iframe'), null);
+    } finally {
+      await act(() => root.unmount());
+      delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+    }
   });
 });
 

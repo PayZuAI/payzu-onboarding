@@ -42,6 +42,19 @@ final class EmbedURLTests: XCTestCase {
     }
   }
 
+  func testAberturaEFacialNoDominioDoClienteSemListaDeHost() throws {
+    for origin in ["https://conta.loja.exemplo", "https://verificacao.cliente.com.br"] {
+      let embed = try EmbedURL(Support.url("\(origin)/embed/tok_1?h=app&s=assinatura"))
+      XCTAssertEqual(embed.origin, origin)
+      let request = NavigationRequest(url: Support.url("\(origin)/tok_1"), isTopFrame: true)
+      XCTAssertEqual(NavigationPolicy(embedURL: embed, returnURL: nil).verdict(for: request), .allow)
+      XCTAssertEqual(
+        FaceVerificationCancelClient.cancelURL(for: embed)?.absoluteString,
+        "\(origin)/api/journey/face-authentications/tok_1/actions/cancel"
+      )
+    }
+  }
+
   func testHttpSoNaApiLocal() throws {
     XCTAssertEqual(try EmbedURL(Support.url("http://localhost:3000/embed/t?h=app&s=x")).origin, "http://localhost:3000")
     XCTAssertEqual(try EmbedURL(Support.url("http://127.0.0.1/embed/t?h=app&s=x")).origin, "http://127.0.0.1")

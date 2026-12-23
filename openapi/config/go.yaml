@@ -1,4 +1,5 @@
 generatorName: go
+templateDir: templates/go
 additionalProperties:
   packageName: generated
   isGoSubmodule: false

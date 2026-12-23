@@ -12,6 +12,7 @@ public final class FaceVerificationController: ObservableObject {
   private let fetchSession: @Sendable () async throws -> FaceVerificationSession
   private let notifyBackendCancel: @MainActor (URL) -> Void
   private var generation = 0
+  private var hasPageError = false
   private var backgroundCanceledGenerations: Set<Int> = []
 
   public convenience init(fetchSession: @escaping @Sendable () async throws -> FaceVerificationSession) {
@@ -34,6 +35,7 @@ public final class FaceVerificationController: ObservableObject {
   public func present() async {
     generation += 1
     let current = generation
+    hasPageError = false
     session = nil
     state = .loading
     do {
@@ -74,6 +76,7 @@ public final class FaceVerificationController: ObservableObject {
   public func handle(_ event: FaceVerificationEvent) {
     guard isLive else { return }
     lastEvent = event
+    if case .error = event.kind { hasPageError = true }
     if case .closed(let reason) = event.kind {
       session = nil
       state = .closed(reason)
@@ -100,7 +103,7 @@ public final class FaceVerificationController: ObservableObject {
       return
     }
     guard isLive else { return }
-    if let url = session?.url { notifyBackendCancel(url) }
+    if let url = session?.url, !hasPageError { notifyBackendCancel(url) }
     let event = FaceVerificationEvent(verificationId: session?.verificationId, kind: .closed(.canceled))
     handle(event)
   }

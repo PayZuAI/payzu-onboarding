@@ -117,6 +117,35 @@ class FaceVerificationViewTest {
   }
 
   @Test
+  fun girarATelaDesmontaAWebViewSemCancelarATentativa() {
+    val controller =
+      Robolectric
+        .buildActivity(Activity::class.java)
+        .create()
+        .start()
+        .resume()
+    val view = FaceVerificationView(controller.get())
+    val notified = mutableListOf<String>()
+    val heard = mutableListOf<FaceVerificationEvent>()
+    view.cancelNotifier = notified::add
+    view.listener =
+      object : FaceVerificationListener {
+        override fun onEvent(event: FaceVerificationEvent) {
+          heard.add(event)
+        }
+      }
+    view.load(FaceVerificationSession(Support.EMBED, verificationId = "face_rotation"))
+    val webView = webViewOf(view) ?: error("sem WebView")
+
+    controller.recreate()
+
+    assertTrue(shadowOf(webView).wasDestroyCalled())
+    assertNull(view.session)
+    assertEquals(emptyList<String>(), notified)
+    assertEquals(emptyList<FaceVerificationEvent>(), heard)
+  }
+
+  @Test
   fun embedUrlInvalidaNaoCriaWebView() {
     val activity =
       Robolectric
@@ -147,6 +176,43 @@ class FaceVerificationViewTest {
     view.destroy()
 
     assertNull(webViewOf(view))
+    assertNull(view.session)
+    assertEquals(listOf(Support.EMBED), notified)
+  }
+
+  @Test
+  fun depoisDeErroDaPaginaSairNaoCancelaEUmaSessaoNovaVoltaACancelar() {
+    val controller =
+      Robolectric
+        .buildActivity(Activity::class.java)
+        .create()
+        .start()
+        .resume()
+    val view = FaceVerificationView(controller.get())
+    val notified = mutableListOf<String>()
+    view.cancelNotifier = notified::add
+    val failPage = {
+      val bridge = shadowOf(webViewOf(view)).getJavascriptInterface(InjectedScript.OBJECT_NAME)
+      val model =
+        bridge.javaClass
+          .getDeclaredField("model")
+          .apply { isAccessible = true }
+          .get(bridge) as AccountOpeningWebModel
+      model.receive(Support.message(mapOf("type" to "error", "code" to "unavailable"), nonce = model.nonce))
+    }
+
+    view.load(FaceVerificationSession(Support.EMBED, verificationId = "face_error"))
+    failPage()
+    view.destroy()
+    assertEquals(emptyList<String>(), notified)
+
+    view.load(FaceVerificationSession(Support.EMBED, verificationId = "face_error"))
+    view.destroy()
+    assertEquals(listOf(Support.EMBED), notified)
+
+    view.load(FaceVerificationSession(Support.EMBED, verificationId = "face_error"))
+    failPage()
+    controller.pause().stop()
     assertNull(view.session)
     assertEquals(listOf(Support.EMBED), notified)
   }

@@ -22,7 +22,6 @@ import (
 	"log"
 	"mime/multipart"
 	"net/http"
-	"net/http/httputil"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -49,6 +48,8 @@ type APIClient struct {
 
 	// API Services
 
+	FaceAuthenticationsAPI *FaceAuthenticationsAPIService
+
 	OAuthAPI *OAuthAPIService
 
 	ProposalsAPI *ProposalsAPIService
@@ -72,6 +73,7 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.common.client = c
 
 	// API Services
+	c.FaceAuthenticationsAPI = (*FaceAuthenticationsAPIService)(&c.common)
 	c.OAuthAPI = (*OAuthAPIService)(&c.common)
 	c.ProposalsAPI = (*ProposalsAPIService)(&c.common)
 	c.TenantSettingsAPI = (*TenantSettingsAPIService)(&c.common)
@@ -251,27 +253,17 @@ func parameterToJson(obj interface{}) (string, error) {
 }
 
 // callAPI do the request.
-func (c *APIClient) callAPI(request *http.Request) (*http.Response, error) {
-	if c.cfg.Debug {
-		dump, err := httputil.DumpRequestOut(request, true)
-		if err != nil {
-			return nil, err
-		}
-		log.Printf("\n%s\n", string(dump))
+func (c *APIClient) callAPI(request *http.Request, operation string) (*http.Response, error) {
+	if !c.cfg.Debug {
+		return c.cfg.HTTPClient.Do(request)
 	}
-
+	start := time.Now()
 	resp, err := c.cfg.HTTPClient.Do(request)
-	if err != nil {
-		return resp, err
+	status := "unknown"
+	if resp != nil {
+		status = strconv.Itoa(resp.StatusCode)
 	}
-
-	if c.cfg.Debug {
-		dump, err := httputil.DumpResponse(resp, true)
-		if err != nil {
-			return resp, err
-		}
-		log.Printf("\n%s\n", string(dump))
-	}
+	log.Printf("operation=%s status=%s durationMs=%d", operation, status, time.Since(start).Milliseconds())
 	return resp, err
 }
 

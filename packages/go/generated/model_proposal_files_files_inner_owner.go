@@ -138,7 +138,6 @@ func (o *ProposalFilesFilesInnerOwner) UnmarshalJSON(data []byte) (err error) {
 	varProposalFilesFilesInnerOwner := _ProposalFilesFilesInnerOwner{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&varProposalFilesFilesInnerOwner)
 
 	if err != nil {

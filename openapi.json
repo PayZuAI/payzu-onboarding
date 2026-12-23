@@ -1,6 +1,439 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/v1/settings/domain": {
+      "get": {
+        "description": "O domínio em uso nos links da abertura de conta e da autenticação facial (`active`) e o que está em ativação (`pending`), com o registro de DNS a criar.",
+        "operationId": "getDomainSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Domínio em uso e em ativação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainSettings"
+                },
+                "example": {
+                  "active": null,
+                  "pending": {
+                    "host": "conta.empresa.com.br",
+                    "status": "pending_dns",
+                    "problem": "cname_not_found",
+                    "record": {
+                      "type": "CNAME",
+                      "name": "conta.empresa.com.br",
+                      "value": "4f1c2b7a9d3e4056b8c1d2e3f4a5b6c7.dominios.exemplo.com.br"
+                    },
+                    "requested_at": "2026-10-16T18:52:41.000Z",
+                    "last_checked_at": "2026-10-16T18:52:41.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial ausente, inválida ou vencida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missing_bearer": {
+                    "summary": "missing_bearer",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/missing_bearer",
+                      "title": "missing_bearer",
+                      "status": 401,
+                      "detail": "Credencial ausente. Envie o header Authorization com Bearer.",
+                      "code": "missing_bearer",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_token": {
+                    "summary": "invalid_token",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_token",
+                      "title": "invalid_token",
+                      "status": 401,
+                      "detail": "Token inválido, expirado ou emitido para outro serviço.",
+                      "code": "invalid_token",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "audience_not_resolved": {
+                    "summary": "audience_not_resolved",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_not_resolved",
+                      "title": "audience_not_resolved",
+                      "status": 401,
+                      "detail": "Não foi possível identificar o tenant da credencial.",
+                      "code": "audience_not_resolved",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Credencial sem permissão para esta rota ou tenant desativado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "insufficient_scope": {
+                    "summary": "insufficient_scope",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/insufficient_scope",
+                      "title": "insufficient_scope",
+                      "status": 403,
+                      "detail": "A credencial não tem o escopo exigido por esta rota.",
+                      "code": "insufficient_scope",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "audience_disabled": {
+                    "summary": "audience_disabled",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_disabled",
+                      "title": "audience_disabled",
+                      "status": 403,
+                      "detail": "Tenant desativado. Nenhuma credencial dele é aceita.",
+                      "code": "audience_disabled",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth": []
+          }
+        ],
+        "summary": "Domínio próprio dos links",
+        "tags": [
+          "TenantSettings"
+        ]
+      },
+      "put": {
+        "description": "Crie o registro de `pending.record` no DNS do domínio. O serviço confere o registro, emite o certificado HTTPS, testa a página e só então passa a emitir os links nele; até lá os links seguem no domínio em uso. Um pedido novo substitui o que estava em ativação, e repetir o mesmo domínio confere o registro de novo na hora. Links já enviados continuam abrindo no endereço em que saíram. Se o domínio em uso parar de responder, `active.problem` traz `not_answering` e os links saem no endereço padrão do serviço; quando ele responder, os links voltam a sair nele, sem novo pedido.",
+        "operationId": "updateDomainSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantDomainRequest"
+              },
+              "examples": {
+                "subdominio": {
+                  "summary": "Um subdomínio",
+                  "value": {
+                    "host": "verificacao.exemplo.com.br"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Domínio pedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainSettings"
+                },
+                "example": {
+                  "active": null,
+                  "pending": {
+                    "host": "conta.empresa.com.br",
+                    "status": "pending_dns",
+                    "problem": "cname_not_found",
+                    "record": {
+                      "type": "CNAME",
+                      "name": "conta.empresa.com.br",
+                      "value": "4f1c2b7a9d3e4056b8c1d2e3f4a5b6c7.dominios.exemplo.com.br"
+                    },
+                    "requested_at": "2026-10-16T18:52:41.000Z",
+                    "last_checked_at": "2026-10-16T18:52:41.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo ou parâmetros inválidos.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "validation_failed",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/validation_failed",
+                      "title": "validation_failed",
+                      "status": 400,
+                      "detail": "Corpo ou parâmetros inválidos.",
+                      "code": "validation_failed",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "domain_not_allowed": {
+                    "summary": "domain_not_allowed",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/domain_not_allowed",
+                      "title": "domain_not_allowed",
+                      "status": 400,
+                      "detail": "Este endereço é do próprio serviço. Informe um domínio seu.",
+                      "code": "domain_not_allowed",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial ausente, inválida ou vencida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missing_bearer": {
+                    "summary": "missing_bearer",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/missing_bearer",
+                      "title": "missing_bearer",
+                      "status": 401,
+                      "detail": "Credencial ausente. Envie o header Authorization com Bearer.",
+                      "code": "missing_bearer",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_token": {
+                    "summary": "invalid_token",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_token",
+                      "title": "invalid_token",
+                      "status": 401,
+                      "detail": "Token inválido, expirado ou emitido para outro serviço.",
+                      "code": "invalid_token",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "audience_not_resolved": {
+                    "summary": "audience_not_resolved",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_not_resolved",
+                      "title": "audience_not_resolved",
+                      "status": 401,
+                      "detail": "Não foi possível identificar o tenant da credencial.",
+                      "code": "audience_not_resolved",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Credencial sem permissão para esta rota ou tenant desativado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "insufficient_scope": {
+                    "summary": "insufficient_scope",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/insufficient_scope",
+                      "title": "insufficient_scope",
+                      "status": 403,
+                      "detail": "A credencial não tem o escopo exigido por esta rota.",
+                      "code": "insufficient_scope",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "audience_disabled": {
+                    "summary": "audience_disabled",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_disabled",
+                      "title": "audience_disabled",
+                      "status": 403,
+                      "detail": "Tenant desativado. Nenhuma credencial dele é aceita.",
+                      "code": "audience_disabled",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "domain_unavailable": {
+                    "summary": "domain_unavailable",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/domain_unavailable",
+                      "title": "domain_unavailable",
+                      "status": 503,
+                      "detail": "Este ambiente não aceita domínio próprio.",
+                      "code": "domain_unavailable",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth": []
+          }
+        ],
+        "summary": "Pedir um domínio próprio",
+        "tags": [
+          "TenantSettings"
+        ]
+      },
+      "delete": {
+        "description": "Os próximos links voltam ao endereço padrão do serviço, e a ativação em andamento é descartada. Mantenha o registro de DNS enquanto houver link enviado no domínio.",
+        "operationId": "deleteDomainSettings",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Domínio removido."
+          },
+          "401": {
+            "description": "Credencial ausente, inválida ou vencida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missing_bearer": {
+                    "summary": "missing_bearer",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/missing_bearer",
+                      "title": "missing_bearer",
+                      "status": 401,
+                      "detail": "Credencial ausente. Envie o header Authorization com Bearer.",
+                      "code": "missing_bearer",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_token": {
+                    "summary": "invalid_token",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_token",
+                      "title": "invalid_token",
+                      "status": 401,
+                      "detail": "Token inválido, expirado ou emitido para outro serviço.",
+                      "code": "invalid_token",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "audience_not_resolved": {
+                    "summary": "audience_not_resolved",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_not_resolved",
+                      "title": "audience_not_resolved",
+                      "status": 401,
+                      "detail": "Não foi possível identificar o tenant da credencial.",
+                      "code": "audience_not_resolved",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Credencial sem permissão para esta rota ou tenant desativado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "insufficient_scope": {
+                    "summary": "insufficient_scope",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/insufficient_scope",
+                      "title": "insufficient_scope",
+                      "status": 403,
+                      "detail": "A credencial não tem o escopo exigido por esta rota.",
+                      "code": "insufficient_scope",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "audience_disabled": {
+                    "summary": "audience_disabled",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_disabled",
+                      "title": "audience_disabled",
+                      "status": 403,
+                      "detail": "Tenant desativado. Nenhuma credencial dele é aceita.",
+                      "code": "audience_disabled",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth": []
+          }
+        ],
+        "summary": "Remover o domínio próprio",
+        "tags": [
+          "TenantSettings"
+        ]
+      }
+    },
     "/oauth/token": {
       "post": {
         "description": "Troca o ID token Google de uma conta de serviço pelo token deste serviço (RFC 8693). A conta precisa de um grant na `audience` pedida; os escopos vêm do grant, e `scope` só restringe. O prazo é o menor entre o configurado e o restante do ID token. Aceita JSON e `application/x-www-form-urlencoded`. Erro segue o formato `{ error, error_description }` deste padrão, não Problem Details.",
@@ -128,6 +561,704 @@
         "summary": "Chaves públicas dos tokens",
         "tags": [
           "OAuth"
+        ]
+      }
+    },
+    "/v1/face/authentications": {
+      "post": {
+        "description": "Cria uma tentativa de autenticação facial para o CPF informado e devolve a URL embutida da captura (`capture_url`), para abrir na sua página ou no seu app, conforme `embed`; sem `embed`, a URL é para a WebView do app. Idempotente por `external_id`: repetir com o mesmo corpo enquanto a tentativa segue aberta rotaciona o token embutido e responde `200`; corpo diferente, tentativa já encerrada ou sessão ativa com `subject_key` divergente (ou presente apenas em um dos lados) responde `409`. Com `company_tax_id`, o quadro de sócios e administradores da empresa é consultado antes de a captura abrir, e a tentativa só é aprovada se a pessoa estiver nele; se a consulta não inicia, o pedido é recusado com `face_company_lookup_unavailable` e nada é criado. Escopo `face:write`.",
+        "operationId": "createFaceAuthentication",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFaceAuthenticationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tentativa já existente devolvida com novo link embutido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceAuthenticationCreated"
+                },
+                "example": {
+                  "id": "cmfa1k2p30001s60af7x9q2m4",
+                  "external_id": "login-20261216-000187",
+                  "status": "pending",
+                  "capture_url": "https://abrirconta.payzu.com.br/embed/Q7mX2rT9vB4nL8kP?h=app&s=64cca8841bdbd01a1ec50bae05d96865bfb51659d4cf4df220c66b9625a851b1",
+                  "expires_at": "2026-12-16T14:15:00.000Z"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Tentativa criada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceAuthenticationCreated"
+                },
+                "example": {
+                  "id": "cmfa1k2p30001s60af7x9q2m4",
+                  "external_id": "login-20261216-000187",
+                  "status": "pending",
+                  "capture_url": "https://abrirconta.payzu.com.br/embed/k3N9xQ2vL7bT5wR8?h=app&s=909f781a7098d758255b909ba3a20156bc735d53812da8418585428b3877e22f",
+                  "expires_at": "2026-12-16T14:15:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo ou parâmetros inválidos.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "validation_failed",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/validation_failed",
+                      "title": "validation_failed",
+                      "status": 400,
+                      "detail": "Corpo ou parâmetros inválidos.",
+                      "code": "validation_failed",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_tax_id": {
+                    "summary": "invalid_tax_id",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_tax_id",
+                      "title": "invalid_tax_id",
+                      "status": 400,
+                      "detail": "CPF inválido. Informe 11 dígitos válidos sem pontuação.",
+                      "code": "invalid_tax_id",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "embed_origin_not_allowed": {
+                    "summary": "embed_origin_not_allowed",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/embed_origin_not_allowed",
+                      "title": "embed_origin_not_allowed",
+                      "status": 400,
+                      "detail": "A origem não está entre as páginas autorizadas a embutir a jornada deste tenant.",
+                      "code": "embed_origin_not_allowed",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "embed_return_url_not_allowed": {
+                    "summary": "embed_return_url_not_allowed",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/embed_return_url_not_allowed",
+                      "title": "embed_return_url_not_allowed",
+                      "status": 400,
+                      "detail": "A URL de retorno não está entre as cadastradas para o app deste tenant.",
+                      "code": "embed_return_url_not_allowed",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial ausente, inválida ou vencida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missing_bearer": {
+                    "summary": "missing_bearer",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/missing_bearer",
+                      "title": "missing_bearer",
+                      "status": 401,
+                      "detail": "Credencial ausente. Envie o header Authorization com Bearer.",
+                      "code": "missing_bearer",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_token": {
+                    "summary": "invalid_token",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_token",
+                      "title": "invalid_token",
+                      "status": 401,
+                      "detail": "Token inválido, expirado ou emitido para outro serviço.",
+                      "code": "invalid_token",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Credencial sem permissão para esta rota ou tenant desativado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "audience_disabled": {
+                    "summary": "audience_disabled",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_disabled",
+                      "title": "audience_disabled",
+                      "status": 403,
+                      "detail": "Tenant desativado. Nenhuma credencial dele é aceita.",
+                      "code": "audience_disabled",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "insufficient_scope": {
+                    "summary": "insufficient_scope",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/insufficient_scope",
+                      "title": "insufficient_scope",
+                      "status": 403,
+                      "detail": "A credencial não tem o escopo exigido por esta rota.",
+                      "code": "insufficient_scope",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito com o estado atual do recurso.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "face_authentication_conflict": {
+                    "summary": "face_authentication_conflict",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/face_authentication_conflict",
+                      "title": "face_authentication_conflict",
+                      "status": 409,
+                      "detail": "O external_id já foi usado com outro conteúdo, refere-se a uma autenticação facial já encerrada ou há uma autenticação facial em andamento para esta sessão.",
+                      "code": "face_authentication_conflict",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Requisição válida que não pode ser processada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "face_provider_unavailable": {
+                    "summary": "face_provider_unavailable",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/face_provider_unavailable",
+                      "title": "face_provider_unavailable",
+                      "status": 422,
+                      "detail": "O tenant não tem provedor de captura de face configurado.",
+                      "code": "face_provider_unavailable",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "face_company_lookup_unavailable": {
+                    "summary": "face_company_lookup_unavailable",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/face_company_lookup_unavailable",
+                      "title": "face_company_lookup_unavailable",
+                      "status": 422,
+                      "detail": "A consulta do quadro societário não pôde ser iniciada e nada foi criado. Repita o pedido; se a recusa se repetir, a consulta não está configurada no tenant.",
+                      "code": "face_company_lookup_unavailable",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Excesso de tentativas ou de requisições.",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Segundos até poder tentar de novo."
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "rate_limited",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/rate_limited",
+                      "title": "rate_limited",
+                      "status": 429,
+                      "detail": "Limite de tentativas excedido para este documento. Aguarde o prazo do header Retry-After.",
+                      "code": "rate_limited",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "embed_unavailable": {
+                    "summary": "embed_unavailable",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/embed_unavailable",
+                      "title": "embed_unavailable",
+                      "status": 503,
+                      "detail": "O serviço não consegue assinar links embutidos neste ambiente.",
+                      "code": "embed_unavailable",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "face_authentication_unavailable": {
+                    "summary": "face_authentication_unavailable",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/face_authentication_unavailable",
+                      "title": "face_authentication_unavailable",
+                      "status": 503,
+                      "detail": "Não foi possível iniciar ou consultar a autenticação facial agora.",
+                      "code": "face_authentication_unavailable",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth": []
+          }
+        ],
+        "summary": "Iniciar autenticação facial",
+        "tags": [
+          "FaceAuthentications"
+        ]
+      },
+      "get": {
+        "description": "Lista as autenticações faciais do tenant ordenadas da mais recente para a mais antiga, com paginação por cursor (`next_cursor`) e filtros opcionais por status, CPF, CNPJ e intervalo de criação. Escopo `face:read`.",
+        "operationId": "listFaceAuthentications",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status das tentativas listadas; sem o filtro, todas.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "expired",
+                "canceled"
+              ]
+            }
+          },
+          {
+            "name": "tax_id",
+            "required": false,
+            "in": "query",
+            "description": "Só as tentativas deste CPF, 11 dígitos sem pontuação.",
+            "schema": {
+              "pattern": "^\\d{11}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "company_tax_id",
+            "required": false,
+            "in": "query",
+            "description": "Só as tentativas desta empresa, CNPJ de 14 posições sem pontuação.",
+            "schema": {
+              "pattern": "^[0-9A-Z]{12}\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "created_from",
+            "required": false,
+            "in": "query",
+            "description": "Só as tentativas criadas a partir deste instante (data e hora).",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "created_to",
+            "required": false,
+            "in": "query",
+            "description": "Só as tentativas criadas até este instante (data e hora).",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Cursor da página pedida: o `next_cursor` da resposta anterior. Sem ele, a primeira página.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Quantidade máxima de itens na página, de 1 a 100; sem o parâmetro, 50.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de autenticações faciais.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceAuthenticationPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "cmfa1k2p30001s60af7x9q2m4",
+                      "external_id": "login-20261216-000187",
+                      "status": "pending",
+                      "check_kind": "face_auth",
+                      "tax_id": "52998224725",
+                      "company_tax_id": null,
+                      "rejection_reason": null,
+                      "created_at": "2026-12-16T14:00:00.000Z",
+                      "expires_at": "2026-12-16T14:15:00.000Z",
+                      "finished_at": null
+                    },
+                    {
+                      "id": "cmfa0z8r20001s60ab3c5d7e9",
+                      "external_id": "login-20261216-000142",
+                      "status": "approved",
+                      "check_kind": "face_auth",
+                      "tax_id": "52998224725",
+                      "company_tax_id": "12345678000195",
+                      "rejection_reason": null,
+                      "created_at": "2026-12-16T13:20:00.000Z",
+                      "expires_at": "2026-12-16T13:35:00.000Z",
+                      "finished_at": "2026-12-16T13:22:41.000Z"
+                    }
+                  ],
+                  "next_cursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo ou parâmetros inválidos.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "validation_failed",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/validation_failed",
+                      "title": "validation_failed",
+                      "status": 400,
+                      "detail": "Corpo ou parâmetros inválidos.",
+                      "code": "validation_failed",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial ausente, inválida ou vencida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missing_bearer": {
+                    "summary": "missing_bearer",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/missing_bearer",
+                      "title": "missing_bearer",
+                      "status": 401,
+                      "detail": "Credencial ausente. Envie o header Authorization com Bearer.",
+                      "code": "missing_bearer",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_token": {
+                    "summary": "invalid_token",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_token",
+                      "title": "invalid_token",
+                      "status": 401,
+                      "detail": "Token inválido, expirado ou emitido para outro serviço.",
+                      "code": "invalid_token",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Credencial sem permissão para esta rota ou tenant desativado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "audience_disabled": {
+                    "summary": "audience_disabled",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_disabled",
+                      "title": "audience_disabled",
+                      "status": 403,
+                      "detail": "Tenant desativado. Nenhuma credencial dele é aceita.",
+                      "code": "audience_disabled",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "insufficient_scope": {
+                    "summary": "insufficient_scope",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/insufficient_scope",
+                      "title": "insufficient_scope",
+                      "status": 403,
+                      "detail": "A credencial não tem o escopo exigido por esta rota.",
+                      "code": "insufficient_scope",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth": []
+          }
+        ],
+        "summary": "Listar autenticações faciais",
+        "tags": [
+          "FaceAuthentications"
+        ]
+      }
+    },
+    "/v1/face/authentications/{authenticationId}": {
+      "get": {
+        "description": "Lê o estado atual da tentativa, consultando o motor de verificação enquanto ela ainda está `pending`. Devolve `tax_id` somente quando `status` é `approved` e nunca expõe URLs de captura. Tentativa criada com `company_tax_id` traz o campo na resposta, preenchido também só quando `approved`; com a face aprovada, ela segue `pending` enquanto o quadro da empresa, ou o nome do CPF quando só ele decide, não chega (e vira `expired` se o prazo passar antes) e termina `rejected` com motivo `not_company_member` quando a pessoa não é sócia nem administradora. O CPF decide sempre que o quadro o traz: homônimo com outro CPF não é reconhecido. Só onde o quadro não traz CPF vale o nome inteiro do CPF: o titular de empresa individual (sem quadro) é reconhecido pelo nome na razão social, e o sócio listado sem CPF, pelo nome inteiro. Escopo `face:read`.",
+        "operationId": "getFaceAuthentication",
+        "parameters": [
+          {
+            "name": "authenticationId",
+            "required": true,
+            "in": "path",
+            "description": "Id da autenticação facial.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado atual da tentativa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceAuthentication"
+                },
+                "example": {
+                  "id": "cmfa0z8r20001s60ab3c5d7e9",
+                  "external_id": "login-20261216-000142",
+                  "status": "approved",
+                  "tax_id": "52998224725",
+                  "company_tax_id": "12345678000195",
+                  "rejection_reason": null,
+                  "finished_at": "2026-12-16T13:22:41.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial ausente, inválida ou vencida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missing_bearer": {
+                    "summary": "missing_bearer",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/missing_bearer",
+                      "title": "missing_bearer",
+                      "status": 401,
+                      "detail": "Credencial ausente. Envie o header Authorization com Bearer.",
+                      "code": "missing_bearer",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "invalid_token": {
+                    "summary": "invalid_token",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/invalid_token",
+                      "title": "invalid_token",
+                      "status": 401,
+                      "detail": "Token inválido, expirado ou emitido para outro serviço.",
+                      "code": "invalid_token",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Credencial sem permissão para esta rota ou tenant desativado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "audience_disabled": {
+                    "summary": "audience_disabled",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/audience_disabled",
+                      "title": "audience_disabled",
+                      "status": 403,
+                      "detail": "Tenant desativado. Nenhuma credencial dele é aceita.",
+                      "code": "audience_disabled",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  },
+                  "insufficient_scope": {
+                    "summary": "insufficient_scope",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/insufficient_scope",
+                      "title": "insufficient_scope",
+                      "status": 403,
+                      "detail": "A credencial não tem o escopo exigido por esta rota.",
+                      "code": "insufficient_scope",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente neste tenant.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "face_authentication_not_found": {
+                    "summary": "face_authentication_not_found",
+                    "value": {
+                      "type": "https://api.abrirconta.payzu.com.br/errors/face_authentication_not_found",
+                      "title": "face_authentication_not_found",
+                      "status": 404,
+                      "detail": "Autenticação facial não encontrada.",
+                      "code": "face_authentication_not_found",
+                      "requestId": "req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10",
+                      "errors": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth": []
+          }
+        ],
+        "summary": "Consultar autenticação facial",
+        "tags": [
+          "FaceAuthentications"
         ]
       }
     },
@@ -597,7 +1728,7 @@
               "post": {
                 "operationId": "createProposalCallback",
                 "summary": "Evento da proposta",
-                "description": "Entregue depois do fato, com tentativas em 1, 5, 30, 120 e 480 minutos até o integrador responder 2xx. Confira `X-Callback-Signature` sobre o corpo bruto antes de ler o JSON e descarte `X-Callback-Id` repetido.",
+                "description": "Entregue depois do fato, com tentativas em 1, 5, 30, 120 e 480 minutos até o integrador responder 2xx. Confira `X-Callback-Signature` sobre o corpo bruto antes de ler o JSON e descarte `X-Callback-Id` repetido. `face_authentication.updated` não chega a esta URL: o evento da autenticação facial vai sempre à URL do tenant.",
                 "parameters": [
                   {
                     "name": "X-Callback-Id",
@@ -2656,7 +3787,7 @@
   },
   "info": {
     "title": "PayZu Abertura de Conta API",
-    "description": "API de abertura de conta da PayZu.\n\nO integrador cria uma **proposta** para um CPF ou CNPJ e escolhe como o titular entra na jornada: pela página do link que a resposta traz (`journeyUrl`) ou embutida na própria página ou app (`embed` na criação, `embedUrl` na resposta; as origens e URLs de retorno ficam em `/v1/settings/embed`). O envio da jornada cria uma **verificação**: checks, regras e decisão automática ou depois da análise da PayZu. O integrador acompanha a proposta pelos callbacks e pelas leituras.\n\n## Autenticação\n\n`Authorization: Bearer <token>`, emitido por `POST /oauth/token` a partir do ID token Google da conta de serviço do integrador (troca de token, RFC 8693). Quem pode pedir token, para qual tenant e com quais escopos é um **grant** cadastrado pela PayZu, sem segredo compartilhado. O tenant é o `sub` do token, nunca um campo da requisição; recurso de outro tenant responde 404. Cada rota exige os escopos da claim `scope`. Revogar o grant invalida os tokens dele na hora.\n\n## Convenções\n\n- JSON em camelCase, datas ISO 8601 em UTC, `taxId` só com dígitos (CNPJ alfanumérico em maiúsculas).\n- **Idempotência:** `clientCode` é único por tenant. Repetir com o mesmo corpo devolve a proposta existente (200), também quando os dois pedidos chegam juntos; com corpo diferente, `client_code_conflict`.\n- **Concorrência:** ações que mudam estado recebem `expectedVersion`, a `version` lida por último. Diferente da atual, `version_conflict`. Duas gravações do mesmo registro ao mesmo tempo: a que perde responde `write_conflict` (ou o conflito da chave, como `client_code_conflict`, quando o que colidiu foi a chave do recurso); releia e tente de novo.\n- **Listas:** cursor, até 100 itens, mais novos primeiro, sem total. Resposta `{ items, nextCursor }`; `nextCursor` nulo encerra.\n- **Mudança de estado** é sub-rota `actions/<verbo>`, nunca `PATCH` de status.\n\n## Callbacks\n\nO integrador acompanha a proposta por callback, não por consulta: `POST` na URL do tenant (cadastrada pela PayZu) ou da proposta (`callbackUrl` na criação) a cada fato, só para proposta raiz. Eventos: `proposal.submitted` (enviada ou reenviada para análise), `proposal.waiting_data` (a análise pediu dados; `data.reasons[]` com código e descrição, `data.steps[]`), `proposal.decided` (`data.status` APPROVED ou REPROVED; depois de um REPROVED automático pode chegar um APPROVED, quando a análise aprova mesmo assim) `proposal.kyc_revoked` (o KYC da proposta aprovada foi revogado, o do titular ou, na empresa, o de um sócio; a proposta segue APPROVED, `data.reasons[]` com código e descrição; uma vez por proposta) e `proposal.closed` (`data.status` EXPIRED ou CANCELED). O tenant cujo integrador provisiona a própria credencial na conta recebe também `account_opening.delivered` quando a conta é aberta num banco parceiro (conta criada sem banco não gera o evento), com `data.status` DELIVERED, `data.bankReference` (chave do cadastro no banco) e `data.account` (`providerAccountId`, sempre preenchido, e `branch` e `accountNumber`, vazios quando o banco não os informou). Corpo: `{ id, event, occurredAt, attempt, proposal, data }`, com `proposal` igual ao resumo da proposta. Cabeçalhos: `X-Callback-Id`, `X-Callback-Event`, `X-Callback-Attempt`, `X-Callback-Timestamp` (segundos Unix) e `X-Callback-Signature` = `sha256=` + HMAC-SHA256 de `<timestamp>.<corpo>` com o segredo do tenant; confira a assinatura e recuse timestamp antigo. Resposta 2xx encerra; qualquer outra (inclusive redirecionamento, nunca seguido) tenta de novo em 1, 5, 30, 120 e 480 minutos. Eventos novos podem chegar: ignore os que não conhece e responda 2xx. O mesmo evento pode chegar mais de uma vez: decida pelo `id`. Os eventos da proposta são dica de que algo mudou; o estado é o da leitura. `account_opening.delivered` é a exceção: nenhuma leitura traz a conta, guarde-a ao receber. Ele é gravado no instante em que a conta é entregue: sem URL de callback nesse instante, ou esgotadas as tentativas, não sai de novo sozinho. A operação da PayZu pode mandar uma segunda via, que chega com `id` novo e o mesmo `data`: neste evento, decida pela conta (`data.account.providerAccountId`), não só pelo `id`.\n\n## Status\n\n### Proposta (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `CREATED` | Criada, nenhuma etapa gravada. |\n| `IN_PROGRESS` | Pelo menos uma etapa gravada. |\n| `SUBMITTED` | Proposta de sócio enviada; a verificação dele nasce no envio da empresa. |\n| `IN_ANALYSIS` | Enviada; verificação em processamento ou na fila do analista. |\n| `WAITING_DATA` | Analista pediu dados; etapas reabertas para o titular e prazo renovado. |\n| `APPROVED` | Verificação aprovada. Só muda quando o analista pede dados depois da aprovação: vira `WAITING_DATA`. |\n| `REPROVED` | Verificação reprovada. Só muda quando o motor reprovou sozinho e o analista aprova mesmo assim: vira `APPROVED`. |\n| `EXPIRED` | Final. Prazo vencido em preenchimento ou esperando os dados pedidos (a verificação é cancelada). Os dados pedidos depois da aprovação nunca vencem a proposta. |\n| `CANCELED` | Final. Cancelada pelo integrador ou pelo analista; a de sócio convidado, também quando a empresa deixou de exigi-lo. |\n\n### Etapa (`steps[].status`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Ainda não gravada. |\n| `IN_PROGRESS` | Começou e não fechou (documentos em envio). |\n| `DONE` | Concluída. |\n| `SKIPPED` | Dispensada. |\n| `REOPENED` | Reaberta pelo analista, com `reasonCodes`. |\n\n### Documento (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `AWAITING_UPLOAD` | Registrado, arquivo ainda não confirmado. |\n| `AVAILABLE` | Arquivo conferido. |\n| `REJECTED` | Recusado, com `rejectionReasonCode`. |\n\n### Verificação: processamento (`processingStatus`)\n\n| Valor | Significado |\n| --- | --- |\n| `CREATED` | Criada. |\n| `PROCESSING` | Checks em execução. |\n| `WAITING_DATA` | Esperando o titular depois de um pedido de dados. |\n| `DONE` | Checks e regras concluídos. |\n\n### Verificação: decisão (`decision`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Sem decisão. Com `processingStatus=DONE`, é empresa esperando os sócios. |\n| `IN_REVIEW` | Na fila do analista. |\n| `APPROVED` | Aprovada. Só muda por revogação (`REPROVED`) ou por pedido de dados depois da aprovação (`PENDING`, com `processingStatus=WAITING_DATA`). |\n| `REPROVED` | Final quando uma pessoa reprovou; a reprovação do motor (`decidedBy` `AUTO`) o analista ainda pode aprovar. |\n| `CANCELED` | Final. |\n\n### Check (`checks[].status`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Na fila. |\n| `RUNNING` | Em execução no provedor. |\n| `DONE` | Concluído, com `result`. |\n| `FAILED` | Erro na execução, com `errorCode`. |\n| `UNAVAILABLE` | Provedor fora do ar, com `errorCode`. |\n| `NOT_EXECUTED` | Não rodou, com `errorCode` (`PROVIDER_NOT_CONFIGURED` quando não há provedor). |\n\n### Regra (`ruleResults[].outcome`)\n\n| Valor | Significado |\n| --- | --- |\n| `VALID` | Passou. |\n| `INVALID` | Falhou; o efeito da regra no template decide entre reprovar e mandar para o analista. |\n| `WARNING` | Falhou com efeito `WARN`; só registra. |\n| `PENDING` | Não avaliada: o check não concluiu ou o resultado veio fora do formato (`check_executed`). |\n\n## Checks e regras\n\nCada check devolve um `result` normalizado. As regras do template são avaliadas sobre ele; regra sem dado suficiente fica `PENDING` e vai para o analista.\n\n| Check | Regras |\n| --- | --- |\n| `CPF_REGISTRY` | `valid_cpf_number`, `is_cpf_regular`, `cpf_has_not_dead`, `does_not_exist_on_receita_federal_database`, `cpf_equal_name`, `over_18`, `cpf_query` |\n| `CNPJ_REGISTRY` | `authentic_cnpj_number`, `active_cnpj_number`, `minimum_company_lifetime`, `has_at_least_one_cnae`, `has_at_least_one_legal_nature` |\n| `QSA` | `qsa_consistent`, `company_qsa_data_compatibility`, `qsa_pj_data_not_empty`, `qsa_with_company_partner` |\n| `PEP_SANCTIONS` | `has_no_pep`, `has_no_sanctions`, `is_on_ofac_sanctions_list`, `has_no_pep_or_sanctions_compliance_owners` |\n| `ADVERSE_MEDIA` | `has_no_media_exposure` |\n| `LAWSUITS` | `has_no_processes`, `has_no_criminal_processes`, `has_no_defendant_processes`, `has_arrest_warrant`, `has_clean_criminal_record` |\n| `DOCUMENT_OCR` | `is_readable`, `has_cpf`, `document_is_known`, `ocr_equals_parameters`, `data_and_document_are_equal`, `cnh_has_valid_date` |\n| `DOCUMENTSCOPY` | `documentscopy_available`, `documentscopy_approved`, `authentic_document` |\n| `DOCUMENT_LIVENESS` | `is_document_liveness_screen_photo_doc`, `is_document_liveness_colored_copy_doc`, `is_document_liveness_grayscale_copy_doc` |\n| `FACEMATCH` | `facematch_has_selfie_photo`, `facematch_is_equal`, `face_and_birthdate_compare` |\n| `LIVENESS` | `liveness_approved`, `is_not_deepfake` |\n| `OFFICIAL_BIOMETRICS` | `government_document_available`, `government_document_approved`, `is_biometrics_approved` |\n| `PROOF_OF_ADDRESS` | `verifai_smart_ocr_address_completeness`, `verifai_smart_ocr_document_holder`, `verifai_smart_ocr_document_validity` |\n\n## Erros\n\nTodo erro responde `application/problem+json` com `type`, `title`, `status`, `detail`, `code`, `requestId` e `errors` (caminho e mensagem de cada campo em `validation_failed`). Decida pelo `code`, nunca pelo texto.\n\n| HTTP | `code` | Quando |\n| --- | --- | --- |\n| 400 | `callback_url_invalid` | A URL de callback precisa ser https, pública e sem credenciais. |\n| 400 | `embed_origin_not_allowed` | A origem não está entre as páginas autorizadas a embutir a jornada deste tenant. |\n| 400 | `embed_return_url_not_allowed` | A URL de retorno não está entre as cadastradas para o app deste tenant. |\n| 400 | `invalid_cursor` | Cursor de paginação inválido. |\n| 400 | `validation_failed` | Corpo ou parâmetros inválidos. |\n| 401 | `audience_not_resolved` | Não foi possível identificar o tenant da credencial. |\n| 401 | `invalid_token` | Token inválido, expirado ou emitido para outro serviço. |\n| 401 | `missing_bearer` | Credencial ausente. Envie o header Authorization com Bearer. |\n| 403 | `audience_disabled` | Tenant desativado. Nenhuma credencial dele é aceita. |\n| 403 | `insufficient_scope` | A credencial não tem o escopo exigido por esta rota. |\n| 404 | `audience_not_found` | Tenant não encontrado. |\n| 404 | `proposal_not_found` | Proposta não encontrada. |\n| 409 | `client_code_conflict` | O clientCode já foi usado com outro conteúdo. |\n| 409 | `document_blocked` | Este documento está bloqueado para abertura de conta. |\n| 409 | `journey_step_not_open` | Esta etapa não está aberta para envio. |\n| 409 | `proposal_in_analysis` | A proposta já foi enviada para análise e não pode mais ser cancelada. |\n| 409 | `proposal_not_editable` | A proposta está em análise ou decidida e não aceita alterações agora. |\n| 409 | `proposal_not_open` | A proposta já foi decidida, expirou ou foi cancelada. |\n| 409 | `version_conflict` | O registro mudou desde a leitura. Releia e tente de novo. |\n| 409 | `write_conflict` | Outra requisição gravou o mesmo recurso ao mesmo tempo. Releia e tente de novo. |\n| 410 | `proposal_expired` | O prazo da proposta venceu. |\n| 422 | `contact_channel_unsupported` | O tenant confirma o contato por celular ou por e-mail; informe um contato desse tipo. |\n| 422 | `face_provider_unavailable` | O tenant não tem provedor de captura de face configurado. |\n| 422 | `onboarding_template_unavailable` | Template de onboarding inexistente, arquivado, sem versão publicada ou de outro tipo de sujeito. |\n| 503 | `compliance_unavailable` | O compliance não respondeu à leitura da solicitação. O aviso fica registrado e a varredura relê; reenvie mais tarde. |\n| 503 | `embed_unavailable` | O serviço não consegue assinar links embutidos neste ambiente. |\n\n`POST /oauth/token` é a exceção: responde `{ error, error_description }` com status 400.\n\n| `error` | Quando |\n| --- | --- |\n| `invalid_request` | Corpo fora do formato, campo desconhecido ou header Authorization presente. |\n| `unsupported_grant_type` | grant_type diferente de token-exchange. |\n| `invalid_grant` | subject_token recusado (assinatura, emissor, audiência, prazo) ou identidade sem grant nesta audience. |\n| `invalid_target` | audience inexistente ou desativada. |\n| `invalid_scope` | scope pedido fora dos escopos concedidos ao grant. |\n\n## Motivos de reprovação\n\nUsados em `steps[].reasonCodes`, em `reasons[]` dos callbacks `proposal.waiting_data` e `proposal.kyc_revoked` e em `rejectionReasonCode` dos documentos. `RETRY` permite nova tentativa; `FINAL` não.\n\n| Código | Categoria | Descrição | Reenvio |\n| --- | --- | --- | --- |\n| `10` | `PROCESS` | Parâmetros necessários não informados | `RETRY` |\n| `30` | `AGE` | Menor de 16 anos | `FINAL` |\n| `31` | `LISTS` | Foram encontrados protestos | `FINAL` |\n| `32` | `LISTS` | Foram encontrados processos | `FINAL` |\n| `50` | `DOCUMENT` | Documento ilegível: qualidade da foto está ruim | `RETRY` |\n| `51` | `DOCUMENT` | Documento ilegível: apresenta recorte na foto | `RETRY` |\n| `52` | `DOCUMENT` | Documento ilegível: obstrução na imagem (plástico, reflexo, adesivos) | `RETRY` |\n| `60` | `DATA_DIVERGENCE` | CPF enviado como parâmetro diverge do documento | `RETRY` |\n| `61` | `DOCUMENT` | Envio sem foto necessária (frente) | `RETRY` |\n| `62` | `DOCUMENT` | Envio sem foto necessária (verso) | `RETRY` |\n| `63` | `DATA_DIVERGENCE` | Dado do parâmetro diverge do documento | `RETRY` |\n| `70` | `DOCUMENT` | Documento não suportado | `RETRY` |\n| `71` | `DOCUMENT` | Documento inválido | `RETRY` |\n| `72` | `DOCUMENT` | Formato de arquivo não suportado | `RETRY` |\n| `73` | `DOCUMENT` | Precisamos de mais documentos para concluir a análise do seu cadastro | `RETRY` |\n| `80` | `REGISTRY` | CPF inválido | `FINAL` |\n| `81` | `REGISTRY` | CNPJ inválido | `FINAL` |\n| `82` | `DATA_DIVERGENCE` | Data de nascimento do documento diverge dos dados oficiais | `RETRY` |\n| `83` | `PROCESS` | CPF não informado | `RETRY` |\n| `84` | `PROCESS` | CNPJ não informado | `RETRY` |\n| `90` | `AGE` | Menor de 18 anos | `FINAL` |\n| `91` | `BIOMETRICS` | Selfie não é similar ao documento | `RETRY` |\n| `92` | `BIOMETRICS` | Reprovado pelo liveness | `RETRY` |\n| `93` | `REGISTRY` | CPF irregular na Receita Federal | `FINAL` |\n| `94` | `DATA_DIVERGENCE` | Nome no documento não condiz com o cadastro da Receita Federal | `RETRY` |\n| `95` | `LISTS` | Face encontrada na base compartilhada de suspeitos | `FINAL` |\n| `96` | `LISTS` | Pessoa politicamente exposta | `FINAL` |",
+    "description": "API de abertura de conta da PayZu.\n\nO integrador cria uma **proposta** para um CPF ou CNPJ e escolhe como o titular entra na jornada: pela página do link que a resposta traz (`journeyUrl`) ou embutida na própria página ou app (`embed` na criação, `embedUrl` na resposta; as origens e URLs de retorno ficam em `/v1/settings/embed`). O envio da jornada cria uma **verificação**: checks, regras e decisão automática ou depois da análise da PayZu. O integrador acompanha a proposta pelos callbacks e pelas leituras.\n\nA **autenticação facial** avulsa (`/v1/face/authentications`) não depende de proposta: o integrador cria a tentativa para um CPF, abre a `capture_url` na própria página ou app e recebe o resultado por callback ou pela leitura.\n\n## Autenticação\n\n`Authorization: Bearer <token>`, emitido por `POST /oauth/token` a partir do ID token Google da conta de serviço do integrador (troca de token, RFC 8693). Quem pode pedir token, para qual tenant e com quais escopos é um **grant** cadastrado pela PayZu, sem segredo compartilhado. O tenant é o `sub` do token, nunca um campo da requisição; recurso de outro tenant responde 404. Cada rota exige os escopos da claim `scope`. Revogar o grant invalida os tokens dele na hora.\n\n## Convenções\n\n- JSON em camelCase (na autenticação facial, em snake_case), datas ISO 8601 em UTC, `taxId` só com dígitos (CNPJ alfanumérico em maiúsculas).\n- **Idempotência:** `clientCode` é único por tenant. Repetir com o mesmo corpo devolve a proposta existente (200), também quando os dois pedidos chegam juntos; com corpo diferente, `client_code_conflict`. Na autenticação facial a chave é `external_id`: repetir com o mesmo corpo enquanto a tentativa está aberta devolve a mesma, com `capture_url` nova; corpo diferente ou tentativa encerrada, `face_authentication_conflict`.\n- **Concorrência:** ações que mudam estado recebem `expectedVersion`, a `version` lida por último. Diferente da atual, `version_conflict`. Duas gravações do mesmo registro ao mesmo tempo: a que perde responde `write_conflict` (ou o conflito da chave, como `client_code_conflict`, quando o que colidiu foi a chave do recurso); releia e tente de novo.\n- **Listas:** cursor, até 100 itens, mais novos primeiro, sem total. Resposta `{ items, nextCursor }` (na autenticação facial, `{ items, next_cursor }`); cursor nulo encerra.\n- **Mudança de estado** é sub-rota `actions/<verbo>`, nunca `PATCH` de status.\n\n## Callbacks\n\nO integrador acompanha a proposta por callback, não por consulta: `POST` na URL do tenant (cadastrada pela PayZu) ou da proposta (`callbackUrl` na criação) a cada fato, só para proposta raiz. Eventos: `proposal.submitted` (enviada ou reenviada para análise), `proposal.waiting_data` (a análise pediu dados; `data.reasons[]` com código e descrição, `data.steps[]`), `proposal.decided` (`data.status` APPROVED ou REPROVED; depois de um REPROVED automático pode chegar um APPROVED, quando a análise aprova mesmo assim) `proposal.kyc_revoked` (o KYC da proposta aprovada foi revogado, o do titular ou, na empresa, o de um sócio; a proposta segue APPROVED, `data.reasons[]` com código e descrição; uma vez por proposta) e `proposal.closed` (`data.status` EXPIRED ou CANCELED). O tenant cujo integrador provisiona a própria credencial na conta recebe também `account_opening.delivered` quando a conta é aberta num banco parceiro (conta criada sem banco não gera o evento), com `data.status` DELIVERED, `data.bankReference` (chave do cadastro no banco) e `data.account` (`providerAccountId`, sempre preenchido, e `branch` e `accountNumber`, vazios quando o banco não os informou). Corpo: `{ id, event, occurredAt, attempt, proposal, data }`, com `proposal` igual ao resumo da proposta. Cabeçalhos: `X-Callback-Id`, `X-Callback-Event`, `X-Callback-Attempt`, `X-Callback-Timestamp` (segundos Unix) e `X-Callback-Signature` = `sha256=` + HMAC-SHA256 de `<timestamp>.<corpo>` com o segredo do tenant; confira a assinatura e recuse timestamp antigo. Resposta 2xx encerra; qualquer outra (inclusive redirecionamento, nunca seguido) tenta de novo em 1, 5, 30, 120 e 480 minutos. Eventos novos podem chegar: ignore os que não conhece e responda 2xx. O mesmo evento pode chegar mais de uma vez: decida pelo `id`. Os eventos da proposta são dica de que algo mudou; o estado é o da leitura. `account_opening.delivered` é a exceção: nenhuma leitura traz a conta, guarde-a ao receber. Ele é gravado no instante em que a conta é entregue: sem URL de callback nesse instante, ou esgotadas as tentativas, não sai de novo sozinho. A operação da PayZu pode mandar uma segunda via, que chega com `id` novo e o mesmo `data`: neste evento, decida pela conta (`data.account.providerAccountId`), não só pelo `id`.\n\nA autenticação facial avulsa tem um evento, `face_authentication.updated`, mandado à URL do tenant quando a tentativa sai de `pending`, com os mesmos cabeçalhos, assinatura e novas tentativas. Corpo: `{ id, event, occurredAt, attempt, face_authentication, data }`, com `face_authentication` igual à resposta de `GET /v1/face/authentications/{authenticationId}` e `data` com `status` (`approved`, `rejected`, `expired` ou `canceled`) e `rejection_reason`.\n\n## Status\n\n### Proposta (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `CREATED` | Criada, nenhuma etapa gravada. |\n| `IN_PROGRESS` | Pelo menos uma etapa gravada. |\n| `SUBMITTED` | Proposta de sócio enviada; a verificação dele nasce no envio da empresa. |\n| `IN_ANALYSIS` | Enviada; verificação em processamento ou na fila do analista. |\n| `WAITING_DATA` | Analista pediu dados; etapas reabertas para o titular e prazo renovado. |\n| `APPROVED` | Verificação aprovada. Só muda quando o analista pede dados depois da aprovação: vira `WAITING_DATA`. |\n| `REPROVED` | Verificação reprovada. Só muda quando o motor reprovou sozinho e o analista aprova mesmo assim: vira `APPROVED`. |\n| `EXPIRED` | Final. Prazo vencido em preenchimento ou esperando os dados pedidos (a verificação é cancelada). Os dados pedidos depois da aprovação nunca vencem a proposta. |\n| `CANCELED` | Final. Cancelada pelo integrador ou pelo analista; a de sócio convidado, também quando a empresa deixou de exigi-lo. |\n\n### Etapa (`steps[].status`)\n\n| Valor | Significado |\n| --- | --- |\n| `PENDING` | Ainda não gravada. |\n| `IN_PROGRESS` | Começou e não fechou (documentos em envio). |\n| `DONE` | Concluída. |\n| `SKIPPED` | Dispensada. |\n| `REOPENED` | Reaberta pelo analista, com `reasonCodes`. |\n\n### Documento (`status`)\n\n| Valor | Significado |\n| --- | --- |\n| `AWAITING_UPLOAD` | Registrado, arquivo ainda não confirmado. |\n| `AVAILABLE` | Arquivo conferido. |\n| `REJECTED` | Recusado, com `rejectionReasonCode`. |\n\n## Erros\n\nTodo erro responde `application/problem+json` com `type`, `title`, `status`, `detail`, `code`, `requestId` e `errors` (caminho e mensagem de cada campo em `validation_failed`). Decida pelo `code`, nunca pelo texto.\n\n| HTTP | `code` | Quando |\n| --- | --- | --- |\n| 400 | `callback_url_invalid` | A URL de callback precisa ser https, pública e sem credenciais. |\n| 400 | `domain_not_allowed` | Este endereço é do próprio serviço. Informe um domínio seu. |\n| 400 | `embed_origin_not_allowed` | A origem não está entre as páginas autorizadas a embutir a jornada deste tenant. |\n| 400 | `embed_return_url_not_allowed` | A URL de retorno não está entre as cadastradas para o app deste tenant. |\n| 400 | `invalid_cursor` | Cursor de paginação inválido. |\n| 400 | `invalid_tax_id` | CPF inválido. Informe 11 dígitos válidos sem pontuação. |\n| 400 | `validation_failed` | Corpo ou parâmetros inválidos. |\n| 401 | `audience_not_resolved` | Não foi possível identificar o tenant da credencial. |\n| 401 | `invalid_token` | Token inválido, expirado ou emitido para outro serviço. |\n| 401 | `missing_bearer` | Credencial ausente. Envie o header Authorization com Bearer. |\n| 403 | `audience_disabled` | Tenant desativado. Nenhuma credencial dele é aceita. |\n| 403 | `insufficient_scope` | A credencial não tem o escopo exigido por esta rota. |\n| 404 | `audience_not_found` | Tenant não encontrado. |\n| 404 | `face_authentication_not_found` | Autenticação facial não encontrada. |\n| 404 | `proposal_not_found` | Proposta não encontrada. |\n| 409 | `client_code_conflict` | O clientCode já foi usado com outro conteúdo. |\n| 409 | `document_blocked` | Este documento está bloqueado para abertura de conta. |\n| 409 | `face_authentication_conflict` | O external_id já foi usado com outro conteúdo, refere-se a uma autenticação facial já encerrada ou há uma autenticação facial em andamento para esta sessão. |\n| 409 | `journey_step_not_open` | Esta etapa não está aberta para envio. |\n| 409 | `proposal_in_analysis` | A proposta já foi enviada para análise e não pode mais ser cancelada. |\n| 409 | `proposal_not_editable` | A proposta está em análise ou decidida e não aceita alterações agora. |\n| 409 | `proposal_not_open` | A proposta já foi decidida, expirou ou foi cancelada. |\n| 409 | `version_conflict` | O registro mudou desde a leitura. Releia e tente de novo. |\n| 409 | `write_conflict` | Outra requisição gravou o mesmo recurso ao mesmo tempo. Releia e tente de novo. |\n| 410 | `proposal_expired` | O prazo da proposta venceu. |\n| 422 | `contact_channel_unsupported` | O tenant confirma o contato por celular ou por e-mail; informe um contato desse tipo. |\n| 422 | `face_company_lookup_unavailable` | A consulta do quadro societário não pôde ser iniciada e nada foi criado. Repita o pedido; se a recusa se repetir, a consulta não está configurada no tenant. |\n| 422 | `face_provider_unavailable` | O tenant não tem provedor de captura de face configurado. |\n| 422 | `onboarding_template_unavailable` | Template de onboarding inexistente, arquivado, sem versão publicada ou de outro tipo de sujeito. |\n| 429 | `rate_limited` | Limite de tentativas excedido para este documento. Aguarde o prazo do header Retry-After. |\n| 503 | `compliance_unavailable` | O compliance não respondeu à leitura da solicitação. O aviso fica registrado e a varredura relê; reenvie mais tarde. |\n| 503 | `domain_unavailable` | Este ambiente não aceita domínio próprio. |\n| 503 | `embed_unavailable` | O serviço não consegue assinar links embutidos neste ambiente. |\n| 503 | `face_authentication_unavailable` | Não foi possível iniciar ou consultar a autenticação facial agora. |\n\n`POST /oauth/token` é a exceção: responde `{ error, error_description }` com status 400.\n\n| `error` | Quando |\n| --- | --- |\n| `invalid_request` | Corpo fora do formato, campo desconhecido ou header Authorization presente. |\n| `unsupported_grant_type` | grant_type diferente de token-exchange. |\n| `invalid_grant` | subject_token recusado (assinatura, emissor, audiência, prazo) ou identidade sem grant nesta audience. |\n| `invalid_target` | audience inexistente ou desativada. |\n| `invalid_scope` | scope pedido fora dos escopos concedidos ao grant. |\n\n## Motivos de reprovação\n\nUsados em `steps[].reasonCodes`, em `reasons[]` dos callbacks `proposal.waiting_data` e `proposal.kyc_revoked` e em `rejectionReasonCode` dos documentos. `RETRY` permite nova tentativa; `FINAL` não.\n\n| Código | Categoria | Descrição | Reenvio |\n| --- | --- | --- | --- |\n| `10` | `PROCESS` | Parâmetros necessários não informados | `RETRY` |\n| `30` | `AGE` | Menor de 16 anos | `FINAL` |\n| `31` | `LISTS` | Foram encontrados protestos | `FINAL` |\n| `32` | `LISTS` | Foram encontrados processos | `FINAL` |\n| `50` | `DOCUMENT` | Documento ilegível: qualidade da foto está ruim | `RETRY` |\n| `51` | `DOCUMENT` | Documento ilegível: apresenta recorte na foto | `RETRY` |\n| `52` | `DOCUMENT` | Documento ilegível: obstrução na imagem (plástico, reflexo, adesivos) | `RETRY` |\n| `60` | `DATA_DIVERGENCE` | CPF enviado como parâmetro diverge do documento | `RETRY` |\n| `61` | `DOCUMENT` | Envio sem foto necessária (frente) | `RETRY` |\n| `62` | `DOCUMENT` | Envio sem foto necessária (verso) | `RETRY` |\n| `63` | `DATA_DIVERGENCE` | Dado do parâmetro diverge do documento | `RETRY` |\n| `70` | `DOCUMENT` | Documento não suportado | `RETRY` |\n| `71` | `DOCUMENT` | Documento inválido | `RETRY` |\n| `72` | `DOCUMENT` | Formato de arquivo não suportado | `RETRY` |\n| `73` | `DOCUMENT` | Precisamos de mais documentos para concluir a análise do seu cadastro | `RETRY` |\n| `80` | `REGISTRY` | CPF inválido | `FINAL` |\n| `81` | `REGISTRY` | CNPJ inválido | `FINAL` |\n| `82` | `DATA_DIVERGENCE` | Data de nascimento do documento diverge dos dados oficiais | `RETRY` |\n| `83` | `PROCESS` | CPF não informado | `RETRY` |\n| `84` | `PROCESS` | CNPJ não informado | `RETRY` |\n| `90` | `AGE` | Menor de 18 anos | `FINAL` |\n| `91` | `BIOMETRICS` | Selfie não é similar ao documento | `RETRY` |\n| `92` | `BIOMETRICS` | Reprovado pelo liveness | `RETRY` |\n| `93` | `REGISTRY` | CPF irregular na Receita Federal | `FINAL` |\n| `94` | `DATA_DIVERGENCE` | Nome no documento não condiz com o cadastro da Receita Federal | `RETRY` |\n| `95` | `LISTS` | Face encontrada na base compartilhada de suspeitos | `FINAL` |\n| `96` | `LISTS` | Pessoa politicamente exposta | `FINAL` |",
     "version": "1.0.0",
     "contact": {
       "name": "Suporte PayZu",
@@ -2681,18 +3812,19 @@
     },
     {
       "name": "TenantSettings",
-      "description": "Parâmetros do tenant. Para a jornada embutida: as origens das páginas e as URLs de retorno dos apps em que ela pode aparecer. Leitura com `settings:read`; gravação com `settings:write`.",
+      "description": "Parâmetros do tenant. O domínio próprio em que os links abrem e, para a jornada embutida, as origens das páginas e as URLs de retorno dos apps em que ela pode aparecer. Leitura com `settings:read`; gravação com `settings:write`.",
       "x-displayName": "Configuração do tenant"
+    },
+    {
+      "name": "FaceAuthentications",
+      "description": "Autenticação facial avulsa de um CPF, sem proposta: a tentativa devolve a URL assinada da captura, para abrir na página ou no app do integrador, e o resultado é lido de servidor a servidor. Escopos `face:write` e `face:read`.",
+      "x-displayName": "Autenticação facial"
     }
   ],
   "servers": [
     {
       "url": "https://api.abrirconta.payzu.com.br",
       "description": "Produção"
-    },
-    {
-      "url": "https://api.sandbox.abrirconta.payzu.com.br",
-      "description": "Sandbox: as mesmas rotas, provedores simulados"
     }
   ],
   "components": {
@@ -2704,6 +3836,89 @@
       }
     },
     "schemas": {
+      "UpdateTenantDomainRequest": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Domínio, sem esquema, porta nem caminho, com até 45 caracteres (o link tem de caber num SMS). Use um subdomínio: o registro pedido é um CNAME."
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "additionalProperties": false
+      },
+      "FaceAuthenticationEmbed": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "description": "Origem exata (`https://host`) cadastrada em `/v1/settings/embed` autorizada a emoldurar a captura em iframe web. Informe `origin` ou `host`, nunca os dois.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          "host": {
+            "description": "Valor fixo `app`: a captura abre em tela cheia na WebView do aplicativo.",
+            "type": "string",
+            "enum": [
+              "app"
+            ]
+          },
+          "return_url": {
+            "description": "URL de retorno do app cadastrada em `/v1/settings/embed`; aceita apenas com `host = app`.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "additionalProperties": false,
+        "description": "Destino da captura embutida: iframe web (`origin`) ou WebView de app (`host: \"app\"`)."
+      },
+      "CreateFaceAuthenticationRequest": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Chave de idempotência do chamador, única por tenant."
+          },
+          "tax_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18,
+            "description": "CPF do titular, 11 dígitos sem pontuação."
+          },
+          "company_tax_id": {
+            "description": "CNPJ da empresa, 14 posições sem pontuação. Quando enviado, a tentativa só é aprovada se o CPF for sócio, administrador ou titular (empresa individual) da empresa. Procurador ou outro representante que o quadro liste não conta.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18
+          },
+          "return_url": {
+            "description": "URL de retorno do app cadastrada em `/v1/settings/embed`. Não combinar com `embed`.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "embed": {
+            "$ref": "#/components/schemas/FaceAuthenticationEmbed"
+          },
+          "subject_key": {
+            "description": "Identificador opaco do sujeito autenticado no chamador (16 a 128 caracteres em `[A-Za-z0-9:_-]`). Quando presente na tentativa ativa ou na nova requisição, só permite substituir uma sessão aberta para o mesmo CPF se ambos os valores coincidirem.",
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9:_-]+$"
+          }
+        },
+        "required": [
+          "external_id",
+          "tax_id"
+        ],
+        "additionalProperties": false
+      },
       "ProposalEmbed": {
         "type": "object",
         "properties": {
@@ -3219,12 +4434,6 @@
       "UpdateEmbedSettingsRequest": {
         "type": "object",
         "properties": {
-          "baseUrl": {
-            "description": "Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253
-          },
           "allowedOrigins": {
             "description": "Origens exatas (esquema, host e porta) das páginas autorizadas a emoldurar a jornada embutida, até 50; sem o campo, nenhuma.",
             "maxItems": 50,
@@ -3246,6 +4455,125 @@
             }
           }
         },
+        "additionalProperties": false
+      },
+      "DomainSettings": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "nullable": true,
+            "description": "Domínio ativo, o dos links emitidos agora; nulo quando não há, e os links usam o endereço padrão do serviço.",
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Domínio em uso."
+              },
+              "activated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Quando o domínio passou a valer."
+              },
+              "problem": {
+                "nullable": true,
+                "description": "`not_answering` quando o domínio parou de responder: os links saem no endereço padrão do serviço até ele voltar, e ele volta sozinho. Nulo com o domínio funcionando.",
+                "type": "string",
+                "enum": [
+                  "not_answering",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "host",
+              "activated_at",
+              "problem"
+            ],
+            "additionalProperties": false
+          },
+          "pending": {
+            "nullable": true,
+            "description": "Domínio em ativação; nulo quando não há troca em andamento.",
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Domínio pedido, ainda fora de uso."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending_dns",
+                  "pending_certificate"
+                ],
+                "description": "`pending_dns` espera o registro no DNS; `pending_certificate` espera o certificado HTTPS."
+              },
+              "problem": {
+                "nullable": true,
+                "description": "O que segura a ativação: `cname_not_found` (sem CNAME), `cname_mismatch` (CNAME para outro endereço), `caa_forbidden` (o CAA do domínio não libera a emissão: acrescente `pki.goog` ou `letsencrypt.org`, e só o segundo serve para domínio com acento) ou `certificate_failed` (emissão recusada: repita o pedido para emitir de novo). Nulo enquanto só falta esperar.",
+                "type": "string",
+                "enum": [
+                  "cname_not_found",
+                  "cname_mismatch",
+                  "caa_forbidden",
+                  "certificate_failed",
+                  null
+                ]
+              },
+              "record": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "CNAME"
+                    ],
+                    "description": "Tipo do registro."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nome do registro."
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Valor do registro, só deste pedido."
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "Registro a criar no DNS do domínio, sem proxy nem CDN na frente."
+              },
+              "requested_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Quando o domínio foi pedido."
+              },
+              "last_checked_at": {
+                "nullable": true,
+                "description": "Última conferência; nulo antes da primeira.",
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "host",
+              "status",
+              "problem",
+              "record",
+              "requested_at",
+              "last_checked_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "active",
+          "pending"
+        ],
         "additionalProperties": false
       },
       "OauthToken": {
@@ -3378,6 +4706,202 @@
         },
         "required": [
           "keys"
+        ],
+        "additionalProperties": false
+      },
+      "FaceAuthenticationCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Id da autenticação facial."
+          },
+          "external_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Chave de idempotência enviada na criação."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending"
+            ],
+            "description": "Status da tentativa; na criação e na repetição, sempre `pending`."
+          },
+          "capture_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL embutida e assinada da captura, para abrir no app ou no iframe; vale até `expires_at`. Cada repetição da criação devolve uma nova, e a anterior deixa de abrir."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Prazo da tentativa: data e hora até quando a captura pode ser feita; aberta depois dele, vira `expired`."
+          }
+        },
+        "required": [
+          "id",
+          "external_id",
+          "status",
+          "capture_url",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "FaceAuthenticationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Id da autenticação facial."
+                },
+                "external_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Chave de idempotência enviada na criação."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "expired",
+                    "canceled"
+                  ],
+                  "description": "Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo `expires_at` passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`)."
+                },
+                "check_kind": {
+                  "type": "string",
+                  "enum": [
+                    "face_auth",
+                    "pf_onboarding"
+                  ],
+                  "description": "Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física."
+                },
+                "tax_id": {
+                  "type": "string",
+                  "pattern": "^\\d{11}$",
+                  "description": "CPF do titular, 11 dígitos sem pontuação."
+                },
+                "company_tax_id": {
+                  "nullable": true,
+                  "description": "CNPJ da empresa enviado na criação; nulo quando a tentativa não tem empresa.",
+                  "type": "string",
+                  "pattern": "^[0-9A-Z]{12}\\d{2}$"
+                },
+                "rejection_reason": {
+                  "nullable": true,
+                  "description": "Motivo do encerramento: em `rejected`, o da reprovação (`not_company_member` quando a pessoa não está no quadro da empresa); em `canceled`, `screen_left` (o titular saiu da tela) ou `superseded` (uma nova tentativa substituiu esta). Nulo nos demais status.",
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Data e hora em que a tentativa foi criada."
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Prazo da tentativa: data e hora até quando a captura pode ser feita; aberta depois dele, vira `expired`."
+                },
+                "finished_at": {
+                  "nullable": true,
+                  "description": "Data e hora em que a tentativa saiu de `pending`; nula enquanto ela está aberta.",
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "external_id",
+                "status",
+                "check_kind",
+                "tax_id",
+                "company_tax_id",
+                "rejection_reason",
+                "created_at",
+                "expires_at",
+                "finished_at"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Itens da página."
+          },
+          "next_cursor": {
+            "nullable": true,
+            "description": "Cursor da próxima página, para enviar em `cursor`; nulo quando esta é a última.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "FaceAuthentication": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Id da autenticação facial."
+          },
+          "external_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Chave de idempotência enviada na criação."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "expired",
+              "canceled"
+            ],
+            "description": "Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo da tentativa passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`)."
+          },
+          "tax_id": {
+            "nullable": true,
+            "description": "CPF do titular, 11 dígitos sem pontuação; preenchido só quando `status` é `approved`.",
+            "type": "string",
+            "pattern": "^\\d{11}$"
+          },
+          "company_tax_id": {
+            "description": "CNPJ da empresa enviado na criação; vem só na tentativa criada com `company_tax_id`, preenchido só quando `status` é `approved`.",
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[0-9A-Z]{12}\\d{2}$"
+          },
+          "rejection_reason": {
+            "nullable": true,
+            "description": "Motivo do encerramento: em `rejected`, o da reprovação (`not_company_member` quando a pessoa não está no quadro da empresa); em `canceled`, `screen_left` (o titular saiu da tela) ou `superseded` (uma nova tentativa substituiu esta). Nulo nos demais status.",
+            "type": "string"
+          },
+          "finished_at": {
+            "nullable": true,
+            "description": "Data e hora em que a tentativa saiu de `pending`; nula enquanto ela está aberta.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "external_id",
+          "status",
+          "tax_id",
+          "rejection_reason",
+          "finished_at"
         ],
         "additionalProperties": false
       },
@@ -4318,12 +5842,6 @@
       "EmbedSettings": {
         "type": "object",
         "properties": {
-          "baseUrl": {
-            "description": "Origem própria (esquema, host e porta opcional) usada como domínio da jornada e captura embutidas; sem o campo, usa o domínio padrão do serviço.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253
-          },
           "allowedOrigins": {
             "type": "array",
             "items": {
@@ -4923,6 +6441,69 @@
         ],
         "additionalProperties": false
       },
+      "CallbackFaceAuthenticationUpdated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da entrega; o mesmo em toda nova tentativa, para o integrador descartar repetição."
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "face_authentication.updated"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Quando o fato aconteceu (não quando a entrega saiu)."
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "face_authentication": {
+            "$ref": "#/components/schemas/FaceAuthentication"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "expired",
+                  "canceled"
+                ],
+                "description": "Como a tentativa terminou."
+              },
+              "rejection_reason": {
+                "nullable": true,
+                "description": "Motivo do encerramento; nulo quando não há.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "rejection_reason"
+            ],
+            "additionalProperties": false,
+            "description": "O que mudou, gravado na hora do fato."
+          }
+        },
+        "required": [
+          "id",
+          "event",
+          "occurredAt",
+          "attempt",
+          "face_authentication",
+          "data"
+        ],
+        "additionalProperties": false
+      },
       "CallbackEnvelope": {
         "description": "O corpo de toda entrega de callback; `event` diz o formato de `data`.",
         "oneOf": [
@@ -4943,6 +6524,9 @@
           },
           {
             "$ref": "#/components/schemas/CallbackAccountOpeningDelivered"
+          },
+          {
+            "$ref": "#/components/schemas/CallbackFaceAuthenticationUpdated"
           }
         ],
         "discriminator": {
@@ -4953,7 +6537,8 @@
             "proposal.decided": "#/components/schemas/CallbackProposalDecided",
             "proposal.kyc_revoked": "#/components/schemas/CallbackProposalKycRevoked",
             "proposal.closed": "#/components/schemas/CallbackProposalClosed",
-            "account_opening.delivered": "#/components/schemas/CallbackAccountOpeningDelivered"
+            "account_opening.delivered": "#/components/schemas/CallbackAccountOpeningDelivered",
+            "face_authentication.updated": "#/components/schemas/CallbackFaceAuthenticationUpdated"
           }
         }
       }
@@ -4970,6 +6555,12 @@
       "name": "Integrador",
       "tags": [
         "Proposals"
+      ]
+    },
+    {
+      "name": "Autenticação facial",
+      "tags": [
+        "FaceAuthentications"
       ]
     },
     {
@@ -5021,6 +6612,16 @@
       "message": "Este documento está bloqueado para abertura de conta."
     },
     {
+      "code": "domain_not_allowed",
+      "status": 400,
+      "message": "Este endereço é do próprio serviço. Informe um domínio seu."
+    },
+    {
+      "code": "domain_unavailable",
+      "status": 503,
+      "message": "Este ambiente não aceita domínio próprio."
+    },
+    {
       "code": "embed_origin_not_allowed",
       "status": 400,
       "message": "A origem não está entre as páginas autorizadas a embutir a jornada deste tenant."
@@ -5034,6 +6635,26 @@
       "code": "embed_unavailable",
       "status": 503,
       "message": "O serviço não consegue assinar links embutidos neste ambiente."
+    },
+    {
+      "code": "face_authentication_conflict",
+      "status": 409,
+      "message": "O external_id já foi usado com outro conteúdo, refere-se a uma autenticação facial já encerrada ou há uma autenticação facial em andamento para esta sessão."
+    },
+    {
+      "code": "face_authentication_not_found",
+      "status": 404,
+      "message": "Autenticação facial não encontrada."
+    },
+    {
+      "code": "face_authentication_unavailable",
+      "status": 503,
+      "message": "Não foi possível iniciar ou consultar a autenticação facial agora."
+    },
+    {
+      "code": "face_company_lookup_unavailable",
+      "status": 422,
+      "message": "A consulta do quadro societário não pôde ser iniciada e nada foi criado. Repita o pedido; se a recusa se repetir, a consulta não está configurada no tenant."
     },
     {
       "code": "face_provider_unavailable",
@@ -5069,6 +6690,11 @@
       "code": "invalid_target",
       "status": 400,
       "message": "audience inexistente ou desativada."
+    },
+    {
+      "code": "invalid_tax_id",
+      "status": 400,
+      "message": "CPF inválido. Informe 11 dígitos válidos sem pontuação."
     },
     {
       "code": "invalid_token",
@@ -5114,6 +6740,11 @@
       "code": "proposal_not_open",
       "status": 409,
       "message": "A proposta já foi decidida, expirou ou foi cancelada."
+    },
+    {
+      "code": "rate_limited",
+      "status": 429,
+      "message": "Limite de tentativas excedido para este documento. Aguarde o prazo do header Retry-After."
     },
     {
       "code": "unsupported_grant_type",

@@ -29,8 +29,9 @@ type Options struct {
 
 // Client é o cliente da API de abertura de conta. Crie um por processo; os recursos dividem o mesmo token.
 type Client struct {
-	Proposals *ProposalsService
-	Settings  *SettingsService
+	Proposals           *ProposalsService
+	FaceAuthentications *FaceAuthenticationsService
+	Settings            *SettingsService
 	// API é o cliente gerado, para uma rota que os recursos não embrulham (use Client.Context para o token).
 	API   *generated.APIClient
 	token TokenSource
@@ -71,6 +72,7 @@ func New(options Options) (*Client, error) {
 	api := generated.NewAPIClient(configuration)
 	client := &Client{API: api, token: token}
 	client.Proposals = &ProposalsService{client: client}
+	client.FaceAuthentications = &FaceAuthenticationsService{client: client}
 	client.Settings = &SettingsService{client: client}
 	return client, nil
 }

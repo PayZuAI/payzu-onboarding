@@ -46,14 +46,14 @@ def fake_api() -> Iterator[FakeApi]:
             )
             state.calls.append(call)
             status, body = state.respond(call)
-            payload = json.dumps(body).encode()
+            payload = b"" if status == 204 else json.dumps(body).encode()
             self.send_response(status)
             self.send_header("content-type", "application/problem+json" if status >= 400 else "application/json")
             self.send_header("content-length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)
 
-        do_GET = do_POST = do_PUT = _handle
+        do_GET = do_POST = do_PUT = do_DELETE = _handle
 
         def log_message(self, *_: Any) -> None:
             return
@@ -91,6 +91,27 @@ SUMMARY: dict[str, Any] = {
     "version": 3,
     "createdAt": "2026-10-16T18:40:12.000Z",
     "updatedAt": "2026-10-16T18:52:41.000Z",
+}
+
+DOMAIN: dict[str, Any] = {
+    "active": None,
+    "pending": {
+        "host": "conta.loja.exemplo",
+        "status": "pending_dns",
+        "problem": "cname_not_found",
+        "record": {"type": "CNAME", "name": "conta.loja.exemplo", "value": "4f1c.dominios.exemplo"},
+        "requested_at": "2026-12-22T14:00:00.000Z",
+        "last_checked_at": None,
+    },
+}
+
+FACE: dict[str, Any] = {
+    "id": "face_1",
+    "external_id": "login-1",
+    "status": "approved",
+    "tax_id": "52998224725",
+    "rejection_reason": None,
+    "finished_at": "2026-12-16T14:02:41.000Z",
 }
 
 DETAIL: dict[str, Any] = {

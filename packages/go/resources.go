@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/PayZuAI/payzu-onboarding/packages/go/generated"
 )
@@ -109,8 +110,64 @@ func (s *ProposalsService) Cancel(ctx context.Context, proposalID string, reques
 	})
 }
 
-// SettingsService lê e grava a configuração do tenant: as páginas e os apps em que a jornada pode ser embutida.
-// UpdateEmbed troca a seção inteira.
+// FaceAuthenticationsService cuida da autenticação facial avulsa: um CPF conferido pela face, sem proposta.
+type FaceAuthenticationsService struct{ client *Client }
+
+// Create é idempotente por ExternalId: com a tentativa aberta, o mesmo corpo a devolve com CaptureUrl nova (a anterior
+// deixa de abrir); outro corpo, ou tentativa encerrada, é recusado. Abra a CaptureUrl na sua página ou no seu app.
+func (s *FaceAuthenticationsService) Create(ctx context.Context, request generated.CreateFaceAuthenticationRequest) (*generated.FaceAuthenticationCreated, error) {
+	return call(s.client, ctx, func(ctx context.Context) (*generated.FaceAuthenticationCreated, *http.Response, error) {
+		return s.client.API.FaceAuthenticationsAPI.CreateFaceAuthentication(ctx).CreateFaceAuthenticationRequest(request).Execute()
+	})
+}
+
+// FaceAuthenticationListOptions filtra a listagem, que traz todas as tentativas, mais novas primeiro.
+type FaceAuthenticationListOptions struct {
+	Status       string
+	TaxID        string
+	CompanyTaxID string
+	CreatedFrom  time.Time
+	CreatedTo    time.Time
+	Limit        int32
+	Cursor       string
+}
+
+func (s *FaceAuthenticationsService) List(ctx context.Context, options FaceAuthenticationListOptions) (*generated.FaceAuthenticationPage, error) {
+	return call(s.client, ctx, func(ctx context.Context) (*generated.FaceAuthenticationPage, *http.Response, error) {
+		request := s.client.API.FaceAuthenticationsAPI.ListFaceAuthentications(ctx)
+		if options.Status != "" {
+			request = request.Status(options.Status)
+		}
+		if options.TaxID != "" {
+			request = request.TaxId(options.TaxID)
+		}
+		if options.CompanyTaxID != "" {
+			request = request.CompanyTaxId(options.CompanyTaxID)
+		}
+		if !options.CreatedFrom.IsZero() {
+			request = request.CreatedFrom(options.CreatedFrom)
+		}
+		if !options.CreatedTo.IsZero() {
+			request = request.CreatedTo(options.CreatedTo)
+		}
+		if options.Limit > 0 {
+			request = request.Limit(options.Limit)
+		}
+		if options.Cursor != "" {
+			request = request.Cursor(options.Cursor)
+		}
+		return request.Execute()
+	})
+}
+
+func (s *FaceAuthenticationsService) Get(ctx context.Context, authenticationID string) (*generated.FaceAuthentication, error) {
+	return call(s.client, ctx, func(ctx context.Context) (*generated.FaceAuthentication, *http.Response, error) {
+		return s.client.API.FaceAuthenticationsAPI.GetFaceAuthentication(ctx, authenticationID).Execute()
+	})
+}
+
+// SettingsService lê e grava a configuração do tenant: as páginas e os apps em que a jornada pode ser embutida
+// (UpdateEmbed troca a seção inteira) e o domínio próprio em que os links abrem.
 type SettingsService struct{ client *Client }
 
 func (s *SettingsService) Embed(ctx context.Context) (*generated.EmbedSettings, error) {
@@ -123,4 +180,28 @@ func (s *SettingsService) UpdateEmbed(ctx context.Context, request generated.Upd
 	return call(s.client, ctx, func(ctx context.Context) (*generated.EmbedSettings, *http.Response, error) {
 		return s.client.API.TenantSettingsAPI.UpdateEmbedSettings(ctx).UpdateEmbedSettingsRequest(request).Execute()
 	})
+}
+
+// Domain devolve o domínio em uso (Active) e o que está em ativação (Pending), com o registro de DNS a criar.
+func (s *SettingsService) Domain(ctx context.Context) (*generated.DomainSettings, error) {
+	return call(s.client, ctx, func(ctx context.Context) (*generated.DomainSettings, *http.Response, error) {
+		return s.client.API.TenantSettingsAPI.GetDomainSettings(ctx).Execute()
+	})
+}
+
+// UpdateDomain pede um domínio. Com o CNAME criado, os links passam a sair nele sozinhos; repetir o pedido confere o
+// registro na hora.
+func (s *SettingsService) UpdateDomain(ctx context.Context, request generated.UpdateTenantDomainRequest) (*generated.DomainSettings, error) {
+	return call(s.client, ctx, func(ctx context.Context) (*generated.DomainSettings, *http.Response, error) {
+		return s.client.API.TenantSettingsAPI.UpdateDomainSettings(ctx).UpdateTenantDomainRequest(request).Execute()
+	})
+}
+
+// DeleteDomain devolve os próximos links ao endereço padrão. Mantenha o CNAME enquanto houver link enviado no domínio.
+func (s *SettingsService) DeleteDomain(ctx context.Context) error {
+	_, err := call(s.client, ctx, func(ctx context.Context) (struct{}, *http.Response, error) {
+		response, err := s.client.API.TenantSettingsAPI.DeleteDomainSettings(ctx).Execute()
+		return struct{}{}, response, err
+	})
+	return err
 }
