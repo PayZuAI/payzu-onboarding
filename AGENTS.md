@@ -6,7 +6,7 @@ PayZu is a Brazilian payments company. This repository has the ten SDKs that ope
 
 One SDK runs on the server, creates the proposal and gets a link. To show the registration inside a product, add one for the page or for the app. Without it, the person opens the link in the browser.
 
-Install with the command of the guide. The README of this repository installs the same code from another address. If a Go project already uses that address, keep it and change the imports of the example.
+Install with the command of the guide. For the languages that install from GitHub, the README of this repository uses another address. If a Go project already uses that address, keep it and change the imports of the example.
 
 | Where it runs    | Package                          | Guide                                                                                |
 | ---------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
