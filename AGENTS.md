@@ -6,6 +6,8 @@ PayZu is a Brazilian payments company. This repository has the ten SDKs that ope
 
 One SDK runs on the server, creates the proposal and gets a link. To show the registration inside a product, add one for the page or for the app. Without it, the person opens the link in the browser.
 
+Install with the command of the guide. The README of this repository installs the same code from another address, and in Go the two do not mix.
+
 | Where it runs    | Package                          | Guide                                                                                |
 | ---------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
 | Server, Node.js  | `@payzu/onboarding`              | https://raw.githubusercontent.com/payzu/payzu-onboarding-node/main/AGENTS.md         |
