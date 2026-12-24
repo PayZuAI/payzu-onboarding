@@ -4,6 +4,8 @@ Use um SDK no servidor para criar propostas e acompanhar a análise. Para mostra
 
 [Guia de integração e exemplos](https://docs.payzu.com.br/sdks/onboarding) · [OpenAPI](openapi.yaml) · [Postman](postman/payzu-onboarding.postman_collection.json) · [Versões](https://github.com/PayZuAI/payzu-onboarding/releases)
 
+IA: leia o [AGENTS.md](AGENTS.md).
+
 ## No servidor
 
 | Linguagem                       | Como instalar                                                                                                                                                                  |
