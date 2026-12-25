@@ -29,6 +29,8 @@ describe('TokenExchange', () => {
     assert.equal(await exchange.token(), 'tok_1');
     assert.equal(stub.calls[0].url, `${BASE}/oauth/token`);
     assert.equal(stub.calls[0].init.method, 'POST');
+    assert.equal(stub.calls[0].init.redirect, 'error');
+    assert.ok(stub.calls[0].init.signal instanceof AbortSignal);
     assert.deepEqual(stub.calls[0].body, {
       grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
       subject_token_type: 'urn:ietf:params:oauth:token-type:id_token',
@@ -81,6 +83,67 @@ describe('TokenExchange', () => {
       assert.equal(error.kind, 'auth');
       assert.equal(error.status, 400);
       assert.equal(error.code, 'invalid_grant');
+      return true;
+    });
+  });
+
+  it('valida timeoutMs como inteiro positivo dentro do limite do temporizador', () => {
+    const stub = fetchStub([{ body: { access_token: 'tok_1', token_type: 'Bearer', expires_in: 900 } }]);
+    for (const timeoutMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31, 2 ** 32]) {
+      assert.throws(
+        () => new TokenExchange(() => 'id', { baseUrl: BASE, audience: 'tenant', fetch: stub.fetch, timeoutMs }),
+        (error) => error instanceof AccountOpeningError && error.kind === 'invalid_request',
+      );
+    }
+    for (const timeoutMs of [undefined, 1, 30_000, 2_147_483_647]) {
+      assert.doesNotThrow(
+        () => new TokenExchange(() => 'id', { baseUrl: BASE, audience: 'tenant', fetch: stub.fetch, timeoutMs }),
+      );
+    }
+  });
+
+  it('propaga TimeoutError quando o corpo da troca de token não termina antes de timeoutMs', async () => {
+    const slowBodyFetch = async (_url, init) => {
+      const signal = init.signal;
+      return {
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            if (signal.aborted) {
+              reject(signal.reason);
+              return;
+            }
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          }),
+      };
+    };
+    const exchange = new TokenExchange(() => 'id', {
+      baseUrl: BASE,
+      audience: 'tenant',
+      fetch: slowBodyFetch,
+      timeoutMs: 30,
+    });
+    await assert.rejects(exchange.token(), (error) => {
+      assert.ok(!(error instanceof AccountOpeningError));
+      assert.equal(error.name, 'TimeoutError');
+      return true;
+    });
+  });
+
+  it('mantém erro de autenticação quando o corpo dentro do prazo não é JSON válido', async () => {
+    const invalidJsonFetch = async () =>
+      new Response('not-json', { status: 200, headers: { 'content-type': 'application/json' } });
+    const exchange = new TokenExchange(() => 'id', {
+      baseUrl: BASE,
+      audience: 'tenant',
+      fetch: invalidJsonFetch,
+      timeoutMs: 5_000,
+    });
+    await assert.rejects(exchange.token(), (error) => {
+      assert.ok(error instanceof AccountOpeningError);
+      assert.equal(error.kind, 'auth');
+      assert.equal(error.status, 200);
       return true;
     });
   });

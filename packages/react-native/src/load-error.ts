@@ -5,7 +5,8 @@ export type AccountOpeningLoadError =
   | { kind: 'network'; code: number | null; description: string | null; url: string | null }
   | { kind: 'http'; status: number; url: string | null }
   | { kind: 'crash'; didCrash: boolean | null }
-  | { kind: 'timeout' };
+  | { kind: 'timeout' }
+  | { kind: 'unsupported'; description: string };
 
 export type AccountOpeningLoadErrorKind = AccountOpeningLoadError['kind'];
 
@@ -47,6 +48,11 @@ export const crashErrorOf = (didCrash: unknown): AccountOpeningLoadError => ({
 
 export const TIMEOUT_ERROR: AccountOpeningLoadError = { kind: 'timeout' };
 
+export const UNSUPPORTED_CRYPTO_ERROR: AccountOpeningLoadError = {
+  kind: 'unsupported',
+  description: 'crypto.getRandomValues é necessário para gerar o nonce seguro da WebView.',
+};
+
 export interface AccountOpeningMessages {
   loading: string;
   errorTitle: string;
@@ -80,6 +86,8 @@ export const hintOf = (error: AccountOpeningLoadError, messages: AccountOpeningM
     case 'network':
     case 'timeout':
       return messages.networkHint;
+    case 'unsupported':
+      return error.description;
     default: {
       const unreachable: never = error;
       return unreachable;

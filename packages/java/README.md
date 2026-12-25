@@ -4,50 +4,28 @@ No servidor, use Java 11 ou superior para criar propostas de abertura de conta, 
 
 ## Instalação
 
-O repositório Maven da PayZu é público. Use a mesma versão na URL e na dependência.
+O SDK está no Maven Central.
 
 ### Gradle
-
-Em `settings.gradle.kts`, inclua o repositório no bloco de dependências do projeto.
-
-```kotlin
-dependencyResolutionManagement {
-  repositories {
-    mavenCentral()
-    maven {
-      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.1/maven/")
-      content { includeModule("br.com.payzu", "payzu-onboarding") }
-    }
-  }
-}
-```
 
 Em `build.gradle.kts`, adicione o SDK.
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:payzu-onboarding:0.3.1")
+  implementation("br.com.payzu:payzu-onboarding:0.4.0")
 }
 ```
 
 ### Maven
 
-No `pom.xml`, inclua o repositório e a dependência em `<project>`. Se já houver blocos `<repositories>` e `<dependencies>`, acrescente os elementos a eles.
+No `pom.xml`, adicione a dependência.
 
 ```xml
-<repositories>
-  <repository>
-    <id>payzu-onboarding</id>
-    <url>https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.1/maven/</url>
-    <snapshots><enabled>false</enabled></snapshots>
-  </repository>
-</repositories>
-
 <dependencies>
   <dependency>
     <groupId>br.com.payzu</groupId>
     <artifactId>payzu-onboarding</artifactId>
-    <version>0.3.1</version>
+    <version>0.4.0</version>
   </dependency>
 </dependencies>
 ```

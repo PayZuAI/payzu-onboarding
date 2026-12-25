@@ -11,6 +11,7 @@ const hasLeft = async (): Promise<boolean> =>
 export const useAppBackground = (onBackground: () => void): void => {
   const handler = useLatest(onBackground);
   useEffect(() => {
+    const active = { current: true };
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'background') return;
       // What was open when the pause began. A link that reaches the open app pauses it for an instant, and the attempt it
@@ -18,11 +19,14 @@ export const useAppBackground = (onBackground: () => void): void => {
       const onLeave = handler.current;
       hasLeft().then(
         (left) => {
-          if (left) onLeave();
+          if (active.current && left) onLeave();
         },
         () => undefined,
       );
     });
-    return () => subscription.remove();
+    return () => {
+      active.current = false;
+      subscription.remove();
+    };
   }, [handler]);
 };

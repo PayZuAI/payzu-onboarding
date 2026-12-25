@@ -24,8 +24,8 @@ module PayZuOnboardingGenerated
     # Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo `expires_at` passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`).
     attr_reader :status
 
-    # Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física.
-    attr_reader :check_kind
+    # Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física. Nulo na chave de empresa integradora.
+    attr_accessor :check_kind
 
     # CPF do titular, 11 dígitos sem pontuação.
     attr_reader :tax_id
@@ -112,6 +112,7 @@ module PayZuOnboardingGenerated
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'check_kind',
         :'company_tax_id',
         :'rejection_reason',
         :'finished_at'
@@ -220,10 +221,6 @@ module PayZuOnboardingGenerated
         invalid_properties.push('invalid value for "status", status cannot be nil.')
       end
 
-      if @check_kind.nil?
-        invalid_properties.push('invalid value for "check_kind", check_kind cannot be nil.')
-      end
-
       if @tax_id.nil?
         invalid_properties.push('invalid value for "tax_id", tax_id cannot be nil.')
       end
@@ -260,7 +257,6 @@ module PayZuOnboardingGenerated
       return false if @status.nil?
       status_validator = EnumAttributeValidator.new('String', ["pending", "approved", "rejected", "expired", "canceled"])
       return false unless status_validator.valid?(@status)
-      return false if @check_kind.nil?
       check_kind_validator = EnumAttributeValidator.new('String', ["face_auth", "pf_onboarding"])
       return false unless check_kind_validator.valid?(@check_kind)
       return false if @tax_id.nil?
@@ -308,17 +304,6 @@ module PayZuOnboardingGenerated
       end
 
       @status = status
-    end
-
-    # Custom attribute writer method checking presence; the enum stays open, so a value this version does not know
-    # is kept as it came.
-    # @param [Object] check_kind Value to be assigned
-    def check_kind=(check_kind)
-      if check_kind.nil?
-        fail ArgumentError, 'check_kind cannot be nil'
-      end
-
-      @check_kind = check_kind
     end
 
     # Custom attribute writer method with validation

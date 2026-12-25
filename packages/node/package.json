@@ -1,6 +1,6 @@
 {
   "name": "@payzu/onboarding",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "SDK oficial Node.js da API de abertura de conta PayZu: propostas, jornada por link ou embutida e callbacks.",
   "author": "PayZu <suporte@payzu.com.br>",
   "license": "MIT",

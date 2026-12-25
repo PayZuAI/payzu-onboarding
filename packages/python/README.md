@@ -4,13 +4,13 @@ Use o SDK no servidor para criar propostas, iniciar autenticações faciais, aco
 
 ## Instalação
 
-Use Python 3.10 ou superior e Git. Instale a partir da tag do repositório público.
+Use Python 3.10 ou superior.
 
 ```sh
-python -m pip install "payzu-onboarding @ git+https://github.com/PayZuAI/payzu-onboarding.git@0.3.1#subdirectory=packages/python"
+python -m pip install payzu-onboarding
 ```
 
-Para usar `GoogleAuth()`, substitua `payzu-onboarding` antes de `@` por `payzu-onboarding[google]`. O extra instala a biblioteca `google-auth`.
+Para usar `GoogleAuth()`, instale `payzu-onboarding[google]`. O extra instala a biblioteca `google-auth`.
 
 ## Consultar uma proposta
 

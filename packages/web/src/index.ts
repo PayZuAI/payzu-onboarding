@@ -23,28 +23,81 @@ export type AccountOpeningEvent = { proposalId: string | null } & (
 
 export type AccountOpeningEventType = AccountOpeningEvent['type'];
 
-const EVENT_TYPES: ReadonlySet<string> = new Set([
-  'ready',
-  'step',
-  'session-required',
-  'submitted',
-  'decided',
-  'closed',
-  'external-link',
-  'error',
-]);
+const SAFE_EXTERNAL_SCHEMES: ReadonlySet<string> = new Set(['https:', 'http:', 'mailto:', 'tel:', 'sms:']);
+const DECIDED_STATUSES: ReadonlySet<string> = new Set(['APPROVED', 'REPROVED']);
+const CLOSED_REASONS: ReadonlySet<string> = new Set(['expired', 'unavailable', 'canceled', 'completed']);
+const VIEWPORTS: ReadonlySet<string> = new Set(['content', 'full']);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const parseUrl = (value: string): URL | null => {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+};
+
+const isSafeExternalUrl = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  const parsed = parseUrl(value);
+  return parsed !== null && SAFE_EXTERNAL_SCHEMES.has(parsed.protocol);
+};
 
 // The envelope of a message from the journey, or null for anything else arriving on the window (other widgets,
 // browser extensions, a frame of the page that is not the journey).
 export const parseBridgeMessage = (data: unknown): AccountOpeningEvent | null => {
   if (!isRecord(data) || data.source !== BRIDGE_SOURCE || data.version !== BRIDGE_VERSION) return null;
-  if (typeof data.type !== 'string' || !EVENT_TYPES.has(data.type)) return null;
+  if (typeof data.type !== 'string') return null;
   const proposalId = typeof data.proposalId === 'string' ? data.proposalId : null;
-  const { source: _source, version: _version, nonce: _nonce, ...event } = data;
-  return { ...event, proposalId } as AccountOpeningEvent;
+  switch (data.type) {
+    case 'ready':
+    case 'session-required':
+    case 'submitted':
+      return { type: data.type, proposalId };
+    case 'step': {
+      if (
+        typeof data.step !== 'string' ||
+        typeof data.stepType !== 'string' ||
+        typeof data.position !== 'number' ||
+        !Number.isInteger(data.position) ||
+        typeof data.total !== 'number' ||
+        !Number.isInteger(data.total) ||
+        typeof data.viewport !== 'string' ||
+        !VIEWPORTS.has(data.viewport)
+      ) {
+        return null;
+      }
+      return {
+        type: 'step',
+        proposalId,
+        step: data.step,
+        stepType: data.stepType,
+        position: data.position,
+        total: data.total,
+        viewport: data.viewport as 'content' | 'full',
+      };
+    }
+    case 'decided':
+      if (typeof data.status !== 'string' || !DECIDED_STATUSES.has(data.status)) return null;
+      return { type: 'decided', proposalId, status: data.status as 'APPROVED' | 'REPROVED' };
+    case 'closed':
+      if (typeof data.reason !== 'string' || !CLOSED_REASONS.has(data.reason)) return null;
+      return {
+        type: 'closed',
+        proposalId,
+        reason: data.reason as 'expired' | 'unavailable' | 'canceled' | 'completed',
+      };
+    case 'external-link':
+      if (!isSafeExternalUrl(data.url)) return null;
+      return { type: 'external-link', proposalId, url: data.url };
+    case 'error':
+      if (typeof data.code !== 'string') return null;
+      return { type: 'error', proposalId, code: data.code };
+    default:
+      return null;
+  }
 };
 
 // What the face verification tells the page about the screen; the result comes to the host's backend.
@@ -84,7 +137,10 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 // Validate the shape of the target before creating a frame. The journey server verifies the signature.
 export const embedTargetOf = (url: string): EmbedTarget => {
-  const parsed = new URL(url);
+  const parsed = parseUrl(url);
+  if (!parsed) {
+    throw new Error('A URL informada não é um link embutido: use a embedUrl ou a capture_url devolvida pela API.');
+  }
   const { searchParams: params } = parsed;
   const origin = params.get('o');
   const page = !!origin && !params.has('h') && !params.has('ret');
@@ -134,11 +190,14 @@ const isProduction = (): boolean => {
 
 // The iframe fills the container: a container with no height of its own shows nothing, which is the mistake every
 // first integration makes. Checked once the frame is in the document, and only outside production.
-const warnWhenFlat = (container: HTMLElement, quiet: boolean): void => {
-  if (quiet || isProduction() || typeof requestAnimationFrame !== 'function') return;
-  requestAnimationFrame(() => {
+const warnWhenFlat = (container: HTMLElement, quiet: boolean): (() => void) => {
+  if (quiet || isProduction() || typeof requestAnimationFrame !== 'function') return () => undefined;
+  const handle = requestAnimationFrame(() => {
     if (container.isConnected && container.clientHeight === 0) console.warn(HEIGHT_WARNING);
   });
+  return () => {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(handle);
+  };
 };
 
 export interface AccountOpeningFrame {
@@ -182,10 +241,11 @@ const mountFrame = (options: MountOptions, defaultTitle: string): AccountOpening
   };
   window.addEventListener('message', listener);
   options.container.appendChild(iframe);
-  warnWhenFlat(options.container, options.quiet ?? false);
+  const cancelFlatWarning = warnWhenFlat(options.container, options.quiet ?? false);
   return {
     iframe,
     unmount: () => {
+      cancelFlatWarning();
       window.clearTimeout(loadTimer);
       window.removeEventListener('message', listener);
       iframe.remove();

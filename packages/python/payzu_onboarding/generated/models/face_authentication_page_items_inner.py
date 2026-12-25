@@ -33,7 +33,7 @@ class FaceAuthenticationPageItemsInner(BaseModel):
     id: Annotated[str, Field(min_length=1, strict=True)] = Field(description="Id da autenticação facial.")
     external_id: Annotated[str, Field(min_length=1, strict=True)] = Field(description="Chave de idempotência enviada na criação.")
     status: StrictStr = Field(description="Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo `expires_at` passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`).")
-    check_kind: StrictStr = Field(description="Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física.")
+    check_kind: Optional[StrictStr] = Field(description="Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física. Nulo na chave de empresa integradora.")
     tax_id: Annotated[str, Field(strict=True)] = Field(description="CPF do titular, 11 dígitos sem pontuação.")
     company_tax_id: Optional[Annotated[str, Field(strict=True)]] = Field(description="CNPJ da empresa enviado na criação; nulo quando a tentativa não tem empresa.")
     rejection_reason: Optional[StrictStr] = Field(description="Motivo do encerramento: em `rejected`, o da reprovação (`not_company_member` quando a pessoa não está no quadro da empresa); em `canceled`, `screen_left` (o titular saiu da tela) ou `superseded` (uma nova tentativa substituiu esta). Nulo nos demais status.")
@@ -104,6 +104,11 @@ class FaceAuthenticationPageItemsInner(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # set to None if check_kind (nullable) is None
+        # and model_fields_set contains the field
+        if self.check_kind is None and "check_kind" in self.model_fields_set:
+            _dict['check_kind'] = None
+
         # set to None if company_tax_id (nullable) is None
         # and model_fields_set contains the field
         if self.company_tax_id is None and "company_tax_id" in self.model_fields_set:

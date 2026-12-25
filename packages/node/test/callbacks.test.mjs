@@ -96,6 +96,52 @@ describe('verifyCallback', () => {
         }),
       /fora da janela/,
     );
+    for (const nonDigit of ['1e9', ` ${timestamp} `, `+${timestamp}`, `${timestamp}.0`]) {
+      assert.throws(
+        () =>
+          verifyCallback({
+            headers: headersOf(signCallback(SECRET, nonDigit, body), nonDigit),
+            body,
+            secret: SECRET,
+            now: NOW,
+          }),
+        /fora da janela/,
+        nonDigit,
+      );
+    }
+    for (const badTolerance of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      assert.throws(
+        () =>
+          verifyCallback({
+            headers: headersOf(signCallback(SECRET, old, body), old),
+            body,
+            secret: SECRET,
+            now: NOW,
+            toleranceSeconds: badTolerance,
+          }),
+        /Tolerância/,
+      );
+    }
+    assert.throws(
+      () =>
+        verifyCallback({
+          headers: headersOf(signCallback('', timestamp, body)),
+          body,
+          secret: '',
+          now: NOW,
+        }),
+      /segredo/,
+    );
+    assert.throws(
+      () =>
+        verifyCallback({
+          headers: headersOf(signCallback(SECRET, timestamp, body)),
+          body,
+          secret: SECRET,
+          now: new Date('invalid'),
+        }),
+      /referência/,
+    );
   });
 
   it('aceita a conta aberta (account_opening.delivered) e devolve a conta e o titular', () => {

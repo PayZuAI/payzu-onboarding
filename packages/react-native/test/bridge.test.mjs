@@ -21,6 +21,12 @@ describe('parseBridgeMessage', () => {
     });
     assert.equal(parseBridgeMessage(message({ type: 'submitted' }, { nonce: 'b'.repeat(32) }), NONCE), null);
     assert.equal(parseBridgeMessage(message({ type: 'submitted' }, { nonce: undefined }), NONCE), null);
+    assert.equal(parseBridgeMessage(message({ type: 'submitted' }, { nonce: '' }), ''), null);
+    assert.equal(parseBridgeMessage(message({ type: 'external-link', url: 'javascript:alert(1)' }), NONCE), null);
+    assert.deepEqual(
+      parseBridgeMessage(message({ type: 'external-link', url: 'https://exemplo.com.br/termos' }), NONCE),
+      { type: 'external-link', proposalId: 'prop_1', url: 'https://exemplo.com.br/termos' },
+    );
   });
 
   it('ignora envelope, versão ou tipo que não é da jornada', () => {

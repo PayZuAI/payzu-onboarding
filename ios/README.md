@@ -6,12 +6,12 @@ Abra o cadastro dentro do app com `AccountOpeningView` (SwiftUI) ou `AccountOpen
 
 Use iOS 15 ou superior, Xcode 16 ou superior e uma ferramenta compatível com Swift 6. O pacote não exige outras bibliotecas.
 
-No Xcode, abra **File > Add Package Dependencies**, informe `https://github.com/PayZuAI/payzu-onboarding.git` e escolha a versão exata `0.3.1`. Adicione o produto `PayZuOnboarding` ao alvo do app.
+No Xcode, abra **File > Add Package Dependencies**, informe `https://github.com/PayZuAI/payzu-onboarding.git` e escolha a versão exata `0.4.0`. Adicione o produto `PayZuOnboarding` ao alvo do app.
 
 Se o projeto usa `Package.swift`, inclua a dependência no pacote.
 
 ```swift
-.package(url: "https://github.com/PayZuAI/payzu-onboarding.git", exact: "0.3.1")
+.package(url: "https://github.com/PayZuAI/payzu-onboarding.git", exact: "0.4.0")
 ```
 
 Adicione o produto às dependências do alvo.

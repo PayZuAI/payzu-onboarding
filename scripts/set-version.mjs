@@ -36,19 +36,16 @@ const VERSIONED_TEXTS = [
   },
   { paths: ['packages/php/src/Version.php'], pattern: /(public const CURRENT = ')([^']+)(')/ },
   { paths: ['packages/ruby/lib/payzu/onboarding/version.rb'], pattern: /(VERSION = ')([^']+)(')/ },
-  { paths: ['packages/ruby/README.md'], pattern: /(payzu-onboarding\.git', tag: ')([^']+)(')/ },
-  { paths: ['packages/php/README.md'], pattern: /(composer require payzu\/onboarding:)(\S+)()$/m },
   { paths: ['ios/README.md'], pattern: /(payzu-onboarding\.git", exact: ")([^"]+)(")/ },
   { paths: ['ios/README.md'], pattern: /(versão exata `)([^`]+)(`)/ },
   { paths: ['android/README.md'], pattern: /(br\.com\.payzu:onboarding(?:-compose)?:)([^"]+)(")/g },
   { paths: ['examples/expo/package.json'], pattern: /("@payzu\/onboarding-react-native": "\^)([^"]+)(")/ },
-  { paths: ['packages/python/README.md'], pattern: /(payzu-onboarding\.git@)([^#]+)(#subdirectory)/ },
   { paths: ['packages/go/README.md'], pattern: /(payzu-onboarding\/packages\/go@v)(\S+)()$/m },
   { paths: ['packages/java/README.md'], pattern: /(br\.com\.payzu:payzu-onboarding:)([^"]+)(")/ },
-  ...['packages/java/README.md', 'android/README.md'].map((path) => ({
-    paths: [path],
+  {
+    paths: ['android/README.md'],
     pattern: /(raw\.githubusercontent\.com\/PayZuAI\/payzu-onboarding\/)([^/]+)(\/maven\/)/g,
-  })),
+  },
   {
     paths: ['packages/java/README.md'],
     pattern: /(<artifactId>payzu-onboarding<\/artifactId>\s*<version>)([^<]+)(<\/version>)/,

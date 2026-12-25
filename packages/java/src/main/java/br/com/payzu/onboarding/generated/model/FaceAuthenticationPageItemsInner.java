@@ -99,7 +99,7 @@ public class FaceAuthenticationPageItemsInner {
   private StatusEnum status;
 
   /**
-   * Tipo da captura: &#x60;face_auth&#x60;, a face comparada com a captura de referência que o CPF já tem; &#x60;pf_onboarding&#x60;, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física.
+   * Tipo da captura: &#x60;face_auth&#x60;, a face comparada com a captura de referência que o CPF já tem; &#x60;pf_onboarding&#x60;, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física. Nulo na chave de empresa integradora.
    */
   public enum CheckKindEnum {
     FACE_AUTH(String.valueOf("face_auth")),
@@ -131,12 +131,12 @@ public class FaceAuthenticationPageItemsInner {
           return b;
         }
       }
-      return UNKNOWN_DEFAULT_OPEN_API;
+      return null;
     }
   }
 
   public static final String JSON_PROPERTY_CHECK_KIND = "check_kind";
-  @javax.annotation.Nonnull
+  @javax.annotation.Nullable
   private CheckKindEnum checkKind;
 
   public static final String JSON_PROPERTY_TAX_ID = "tax_id";
@@ -238,26 +238,26 @@ public class FaceAuthenticationPageItemsInner {
   }
 
 
-  public FaceAuthenticationPageItemsInner checkKind(@javax.annotation.Nonnull CheckKindEnum checkKind) {
+  public FaceAuthenticationPageItemsInner checkKind(@javax.annotation.Nullable CheckKindEnum checkKind) {
     this.checkKind = checkKind;
     return this;
   }
 
   /**
-   * Tipo da captura: &#x60;face_auth&#x60;, a face comparada com a captura de referência que o CPF já tem; &#x60;pf_onboarding&#x60;, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física.
+   * Tipo da captura: &#x60;face_auth&#x60;, a face comparada com a captura de referência que o CPF já tem; &#x60;pf_onboarding&#x60;, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física. Nulo na chave de empresa integradora.
    * @return checkKind
    */
-  @javax.annotation.Nonnull
-  @JsonProperty(value = JSON_PROPERTY_CHECK_KIND, required = true)
+  @javax.annotation.Nullable
+  @JsonProperty(value = JSON_PROPERTY_CHECK_KIND, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
   public CheckKindEnum getCheckKind() {
     return checkKind;
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_CHECK_KIND, required = true)
+  @JsonProperty(value = JSON_PROPERTY_CHECK_KIND, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setCheckKind(@javax.annotation.Nonnull CheckKindEnum checkKind) {
+  public void setCheckKind(@javax.annotation.Nullable CheckKindEnum checkKind) {
     this.checkKind = checkKind;
   }
 

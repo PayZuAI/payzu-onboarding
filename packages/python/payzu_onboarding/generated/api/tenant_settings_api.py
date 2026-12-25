@@ -857,6 +857,7 @@ class TenantSettingsApi:
             '400': "Problem",
             '401': "Problem",
             '403': "Problem",
+            '429': "Problem",
             '503': "Problem",
         }
         response_data = self.api_client.call_api(
@@ -928,6 +929,7 @@ class TenantSettingsApi:
             '400': "Problem",
             '401': "Problem",
             '403': "Problem",
+            '429': "Problem",
             '503': "Problem",
         }
         response_data = self.api_client.call_api(
@@ -999,6 +1001,7 @@ class TenantSettingsApi:
             '400': "Problem",
             '401': "Problem",
             '403': "Problem",
+            '429': "Problem",
             '503': "Problem",
         }
         response_data = self.api_client.call_api(

@@ -2,6 +2,29 @@
 
 Uma versão de desenvolvimento para todos os pacotes de abertura de conta (`@payzu/onboarding`, `@payzu/onboarding-web`, `@payzu/onboarding-react-native`). O número fica em `VERSION`; `node scripts/set-version.mjs X.Y.Z` o grava em todos os manifestos.
 
+## 0.4.0
+
+### Novo
+
+- python: o SDK sai no PyPI. Troque a instalação pelo GitHub por `pip install payzu-onboarding`.
+- ruby: o SDK sai no RubyGems. Troque a instalação pelo GitHub por `gem 'payzu-onboarding'`.
+- php: o SDK sai no Packagist. Troque a instalação pelo GitHub por `composer require payzu/onboarding`.
+- java: o SDK sai no Maven Central, como `br.com.payzu:payzu-onboarding`. Tire do projeto o repositório Maven do GitHub.
+- node: `timeoutMs` limita cada chamada, inclusive a troca do token. O padrão é de 30 s. Antes, o SDK não tinha limite próprio.
+
+### Mudanças incompatíveis
+
+- react-native: `AccountOpeningView` e `FaceVerificationView` precisam de `crypto.getRandomValues`. Instale `react-native-get-random-values` e importe-o na entrada do app. Sem ele, a tela mostra o erro `unsupported` em vez de carregar.
+- go: em `FaceAuthenticationPageItemsInner`, `CheckKind` passa de `string` para `NullableString`. `GetCheckKind()` continua devolvendo `string`, vazia quando a API manda nulo.
+
+### Correções
+
+- python e ruby: `check_kind` nulo não derruba mais a lista de autenticações faciais.
+- node, php, java e go: `check_kind` da lista de autenticações faciais aceita nulo no tipo.
+- node: a chamada não segue redirecionamento, para o token nunca ir a outro endereço. `verifyCallback` recusa segredo vazio e `timestamp` fora do formato.
+- web e react-native: o evento que chega com formato inesperado é ignorado, e só links `https`, `http`, `mailto`, `tel` e `sms` são entregues ou abertos.
+- react-native: sair da tela enquanto a sessão carrega não deixa mais a verificação facial aberta no servidor.
+
 ## 0.3.1
 
 ### Correções

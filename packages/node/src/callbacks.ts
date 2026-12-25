@@ -7,6 +7,7 @@ export const CALLBACK_TIMESTAMP_HEADER = 'x-callback-timestamp';
 export const CALLBACK_EVENT_HEADER = 'x-callback-event';
 export const CALLBACK_ID_HEADER = 'x-callback-id';
 const DEFAULT_TOLERANCE_SECONDS = 300;
+const TIMESTAMP_DIGITS = /^\d{1,18}$/;
 
 // The body of a delivery, typed from the contract: `event` narrows `data`.
 export type CallbackEnvelope = components['schemas']['CallbackEnvelope'];
@@ -79,7 +80,14 @@ const isFaceAuthentication = (value: unknown): boolean =>
 // `occurredAt` in the contract's format, as in the verifiers of the other languages.
 const isEnvelope = (value: Record<string, unknown>): value is Record<string, unknown> & VerifiedCallback => {
   const { proposal, data } = value;
-  if (typeof value.id !== 'string' || typeof value.occurredAt !== 'string' || typeof value.attempt !== 'number') {
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.occurredAt !== 'string' ||
+    !DATE_TIME.test(value.occurredAt) ||
+    typeof value.attempt !== 'number' ||
+    !Number.isInteger(value.attempt) ||
+    value.attempt < 1
+  ) {
     return false;
   }
   if (typeof value.event !== 'string' || !isRecord(data)) return false;
@@ -88,7 +96,7 @@ const isEnvelope = (value: Record<string, unknown>): value is Record<string, unk
       ? isFaceAuthentication(value.face_authentication)
       : isRecord(proposal) && typeof proposal.id === 'string';
   if (!hasSubject) return false;
-  if (!isEvent(value.event)) return DATE_TIME.test(value.occurredAt);
+  if (!isEvent(value.event)) return true;
   const statuses = DATA_STATUS[value.event];
   if (statuses && (typeof data.status !== 'string' || !statuses.includes(data.status))) return false;
   if (value.event === 'proposal.waiting_data') {
@@ -154,15 +162,25 @@ const sameSignature = (expected: string, given: string): boolean => {
 // event may be delivered more than once. An event this version does not know comes back as an
 // UnknownCallbackEnvelope: ignore it and answer 2xx.
 export const verifyCallback = (input: VerifyCallbackInput): VerifiedCallback => {
+  if (typeof input.secret !== 'string' || input.secret.length === 0) {
+    throw new AccountOpeningError('Informe o segredo do callback.', { kind: 'invalid_request' });
+  }
   const timestamp = headerOf(input.headers, CALLBACK_TIMESTAMP_HEADER);
   const signature = headerOf(input.headers, CALLBACK_SIGNATURE_HEADER);
   if (!timestamp || !signature) {
     throw new AccountOpeningError('Callback sem assinatura ou sem timestamp.', { kind: 'invalid_request' });
   }
   const tolerance = input.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS;
-  const issuedAt = Number(timestamp);
-  const nowSeconds = Math.floor((input.now ?? new Date()).getTime() / 1000);
-  if (!Number.isInteger(issuedAt) || Math.abs(nowSeconds - issuedAt) > tolerance) {
+  if (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0) {
+    throw new AccountOpeningError('Tolerância do timestamp do callback inválida.', { kind: 'invalid_request' });
+  }
+  const nowMs = (input.now ?? new Date()).getTime();
+  if (!Number.isFinite(nowMs)) {
+    throw new AccountOpeningError('Data de referência do callback inválida.', { kind: 'invalid_request' });
+  }
+  const issuedAt = TIMESTAMP_DIGITS.test(timestamp) ? Number(timestamp) : Number.NaN;
+  const nowSeconds = Math.floor(nowMs / 1000);
+  if (!Number.isSafeInteger(issuedAt) || Math.abs(nowSeconds - issuedAt) > tolerance) {
     throw new AccountOpeningError('Callback com timestamp fora da janela aceita.', { kind: 'invalid_request' });
   }
   if (!sameSignature(signCallback(input.secret, timestamp, input.body), signature)) {

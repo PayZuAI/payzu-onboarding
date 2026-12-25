@@ -169,4 +169,25 @@ describe('AccountOpeningView', () => {
     expect(props.setSupportMultipleWindows).toBe(false);
     expect(props.allowFileAccess).toBe(false);
   });
+
+  it('sem crypto.getRandomValues não quebra a renderização, reporta em onLoadError e recupera no retry', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+    const onLoadError = jest.fn();
+    try {
+      await render(<AccountOpeningView url={URL} onLoadError={onLoadError} />);
+      expect(screen.queryByTestId('webview')).toBeNull();
+      expect(screen.getByTestId('account-opening-error')).toBeTruthy();
+      expect(onLoadError).toHaveBeenCalledTimes(1);
+      expect(onLoadError).toHaveBeenCalledWith({
+        kind: 'unsupported',
+        description: 'crypto.getRandomValues é necessário para gerar o nonce seguro da WebView.',
+      });
+    } finally {
+      if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor);
+    }
+    await fireEvent.press(screen.getByText('Tentar de novo'));
+    expect(screen.getByTestId('webview')).toBeTruthy();
+    expect(screen.queryByTestId('account-opening-error')).toBeNull();
+  });
 });

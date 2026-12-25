@@ -746,10 +746,10 @@ export interface components {
             /** @description Itens da página. */
             items: {
                 /**
-                 * @description Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física.
-                 * @enum {string}
+                 * @description Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física. Nulo na chave de empresa integradora.
+                 * @enum {string|null}
                  */
-                check_kind: "face_auth" | "pf_onboarding";
+                check_kind: "face_auth" | "pf_onboarding" | null;
                 /** @description CNPJ da empresa enviado na criação; nulo quando a tentativa não tem empresa. */
                 company_tax_id: string | null;
                 /**
@@ -2663,6 +2663,17 @@ export interface operations {
             /** @description Credencial sem permissão para esta rota ou tenant desativado. */
             403: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Excesso de tentativas ou de requisições. */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After": number;
                     [name: string]: unknown;
                 };
                 content: {
