@@ -85,6 +85,7 @@ describe('mount', () => {
 
   it('recusa o que não é embedUrl', () => {
     assert.throws(() => embedTargetOf(`${PAGE}/tok_123`), /não é um link embutido/);
+    assert.throws(() => embedTargetOf('não é uma url'), /não é um link embutido/);
   });
 
   it('recusa link sem token, com destino ambíguo ou fora de HTTPS antes de montar o iframe', () => {
@@ -253,6 +254,23 @@ describe('parseBridgeMessage', () => {
     assert.equal(parseBridgeMessage({ ...envelope({ type: 'ready' }), version: 2 }), null);
     assert.equal(parseBridgeMessage(envelope({ type: 'height' })), null);
     assert.equal(parseBridgeMessage(null), null);
+  });
+
+  it('funciona sem URL.canParse em embedTargetOf e eventos external-link', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(URL, 'canParse');
+    Object.defineProperty(URL, 'canParse', { value: undefined, configurable: true, writable: true });
+    try {
+      assert.deepEqual(embedTargetOf(url), { pageOrigin: PAGE, hostOrigin: HOST });
+      assert.throws(() => embedTargetOf('não é uma url'), /não é um link embutido/);
+      assert.deepEqual(parseBridgeMessage(envelope({ type: 'external-link', url: 'https://exemplo.com.br/ajuda' })), {
+        type: 'external-link',
+        proposalId: 'prop_1',
+        url: 'https://exemplo.com.br/ajuda',
+      });
+      assert.equal(parseBridgeMessage(envelope({ type: 'external-link', url: 'javascript:alert(1)' })), null);
+    } finally {
+      if (descriptor) Object.defineProperty(URL, 'canParse', descriptor);
+    }
   });
 });
 

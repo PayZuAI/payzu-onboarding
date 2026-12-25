@@ -54,7 +54,9 @@ export const navigationPolicyOf = (embedUrl: string, returnUrl?: string): Naviga
       return parseUrl(request.url)?.origin === journeyOrigin ? 'allow' : 'external';
     },
     returnHintOf: (url) => {
-      const params = new URL(url).searchParams;
+      const parsed = parseUrl(url);
+      if (!parsed) return { proposalId: null, status: null };
+      const params = parsed.searchParams;
       return { proposalId: params.get('proposalId'), status: params.get('status') };
     },
   };

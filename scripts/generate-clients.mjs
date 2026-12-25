@@ -237,10 +237,14 @@ const selected = Object.entries(LANGUAGES).filter(([name]) => !options.only || n
 
 const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+const DOWNLOAD_TIMEOUT_MS = 120_000;
+
 // The cached jar is used only while its hash is the pinned one; a download that does not match is never written.
 const ensureGenerator = async () => {
   if (existsSync(GENERATOR_JAR) && sha256Of(readFileSync(GENERATOR_JAR)) === GENERATOR_SHA256) return GENERATOR_JAR;
-  const response = await fetch(GENERATOR_URL).catch((error) => fail(`generator_download_failed ${error.message}`));
+  const response = await fetch(GENERATOR_URL, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }).catch((error) =>
+    fail(`generator_download_failed ${error.message}`),
+  );
   if (!response.ok) fail(`generator_download_failed ${response.status} ${GENERATOR_URL}`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (sha256Of(bytes) !== GENERATOR_SHA256) fail(`generator_hash_mismatch ${GENERATOR_URL}`);

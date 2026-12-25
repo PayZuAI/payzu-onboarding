@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { cancelFaceVerification, type FaceVerificationEvent } from './face-verification.js';
 import type { AccountOpeningLoadError } from './load-error.js';
 import type { ReturnHint } from './navigation.js';
@@ -71,6 +72,14 @@ export const useFaceVerification = (options: UseFaceVerificationOptions): FaceVe
     finish('returned');
     onReturn.current?.(hint);
   };
+
+  const abandon = useLatest(verification.abandon);
+  useEffect(
+    () => () => {
+      abandon.current((late) => void cancelFaceVerification(late.url));
+    },
+    [abandon],
+  );
 
   // With the attempt open, the view is the one that ends it. Before that, the backend may already have created it: the
   // session that still arrives is canceled.

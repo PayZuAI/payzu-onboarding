@@ -13,6 +13,7 @@ export interface TokenExchangeOptions {
   audience: string;
   scopes?: string[];
   fetch: typeof fetch;
+  timeoutMs?: number;
   // The clock, for tests.
   now?: () => number;
 }
@@ -20,10 +21,40 @@ export interface TokenExchangeOptions {
 const EXCHANGE_PATH = '/oauth/token';
 const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:token-exchange';
 const ID_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:id_token';
+const DEFAULT_TIMEOUT_MS = 30_000;
+const MAX_TIMEOUT_MS = 2_147_483_647;
+const DEFAULT_EXPIRES_IN_SECONDS = 900;
+const MAX_EXPIRES_IN_SECONDS = 86_400;
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 // Tokens are renewed a minute before they expire so a request never leaves with one about to be refused; a token
 // that lives less than two minutes (the API caps it by the ID token's own remaining life) is renewed at half-life,
 // so the cache is never useless.
 const RENEWAL_MARGIN_MS = 60_000;
+
+export const isSecureDestination = (url: string): boolean => {
+  const parsed = URL.canParse(url) ? new URL(url) : null;
+  return (
+    parsed !== null &&
+    (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname)))
+  );
+};
+
+export const ensureSecureUrl = (url: string): string => {
+  if (!isSecureDestination(url)) {
+    throw new AccountOpeningError('baseUrl precisa ser https (http só em localhost).', { kind: 'invalid_request' });
+  }
+  return url;
+};
+
+export const timeoutMsOf = (value: number | undefined): number => {
+  if (value === undefined) return DEFAULT_TIMEOUT_MS;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > MAX_TIMEOUT_MS) {
+    throw new AccountOpeningError(`timeoutMs precisa ser um inteiro positivo até ${MAX_TIMEOUT_MS}.`, {
+      kind: 'invalid_request',
+    });
+  }
+  return value;
+};
 
 interface CachedToken {
   value: string;
@@ -35,10 +66,15 @@ export class TokenExchange {
   private cached: CachedToken | null = null;
   private pending: Promise<string> | null = null;
 
+  private readonly timeoutMs: number;
+
   constructor(
     private readonly idToken: TokenProvider,
     private readonly options: TokenExchangeOptions,
-  ) {}
+  ) {
+    ensureSecureUrl(options.baseUrl);
+    this.timeoutMs = timeoutMsOf(options.timeoutMs);
+  }
 
   async token(): Promise<string> {
     if (this.cached && this.cached.renewAt > this.now()) return this.cached.value;
@@ -50,6 +86,7 @@ export class TokenExchange {
 
   private async exchange(): Promise<string> {
     const subjectToken = await this.idToken();
+    const signal = AbortSignal.timeout(this.timeoutMs);
     const response = await this.options.fetch(`${this.options.baseUrl}${EXCHANGE_PATH}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -60,9 +97,14 @@ export class TokenExchange {
         audience: this.options.audience,
         ...(this.options.scopes ? { scope: this.options.scopes.join(' ') } : {}),
       }),
+      redirect: 'error',
+      signal,
     });
-    const body: unknown = await response.json().catch(() => undefined);
-    if (!response.ok || !isRecord(body) || typeof body.access_token !== 'string') {
+    const body: unknown = await response.json().catch(() => {
+      signal.throwIfAborted();
+      return undefined;
+    });
+    if (!response.ok || !isRecord(body) || typeof body.access_token !== 'string' || body.access_token.length === 0) {
       const error = isRecord(body) ? body : {};
       throw new AccountOpeningError(
         `A troca de token falhou (${response.status}${typeof error.error === 'string' ? `, ${error.error}` : ''}).`,
@@ -74,8 +116,12 @@ export class TokenExchange {
         },
       );
     }
-    const expiresIn = typeof body.expires_in === 'number' ? body.expires_in : 900;
-    const lifetimeMs = Math.max(0, expiresIn) * 1000;
+    const rawExpires =
+      typeof body.expires_in === 'number' && Number.isFinite(body.expires_in)
+        ? body.expires_in
+        : DEFAULT_EXPIRES_IN_SECONDS;
+    const expiresIn = Math.min(MAX_EXPIRES_IN_SECONDS, Math.max(0, rawExpires));
+    const lifetimeMs = expiresIn * 1000;
     const marginMs = Math.min(RENEWAL_MARGIN_MS, Math.floor(lifetimeMs / 2));
     this.cached = { value: body.access_token, renewAt: this.now() + lifetimeMs - marginMs };
     return body.access_token;
@@ -104,7 +150,12 @@ export const googleIdTokenProvider = (audience: string): TokenProvider => {
         { kind: 'auth', cause: error },
       );
     });
-    return provider.fetchIdToken(audience);
+    return provider.fetchIdToken(audience).catch((error: unknown) => {
+      throw new AccountOpeningError('Não foi possível obter o ID token da conta de serviço.', {
+        kind: 'auth',
+        cause: error,
+      });
+    });
   };
 };
 

@@ -9,29 +9,38 @@ Abra o cadastro da PayZu no seu app iOS ou Android com `AccountOpeningView` e a 
 | React                  | 18                                                                      |
 | React Native           | 0.76                                                                    |
 | `react-native-webview` | 13.12                                                                   |
+| CSPRNG global          | `crypto.getRandomValues` (ex.: `react-native-get-random-values`)        |
 | iOS                    | 15 (câmera dentro da `WKWebView`; permissão de mídia por página)        |
 | Android                | API 24 (WebView atualizável pela Play; câmera concedida pela `WebView`) |
 | Expo                   | SDK 52 (Expo Go incluído; plugin de config no `prebuild`)               |
 
 ## Instalação
 
-Em um projeto React Native CLI, instale o pacote e a WebView. No iOS, atualize os pods.
+Em um projeto React Native CLI, instale o pacote, a WebView e o polyfill de `crypto.getRandomValues`. No iOS, atualize os pods.
 
 ```sh
-npm install @payzu/onboarding-react-native react-native-webview
+npm install @payzu/onboarding-react-native react-native-webview react-native-get-random-values
 cd ios && pod install
 ```
 
-No Expo, instale a WebView compatível com o seu projeto. Para usar o navegador do sistema, instale também `expo-web-browser`.
+Com React Native anterior ao 0.81, use `react-native-get-random-values@1.11.0`.
+
+No Expo, instale a WebView e o polyfill de `crypto.getRandomValues` compatíveis com o seu projeto. Para usar o navegador do sistema, instale também `expo-web-browser`.
 
 ```sh
 npm install @payzu/onboarding-react-native
-npx expo install react-native-webview
+npx expo install react-native-webview react-native-get-random-values
 # Apenas para openAccountOpening
 npx expo install expo-web-browser
 ```
 
-O pacote interpreta os endereços da jornada e de retorno no iOS e Android sem alterar a implementação global de `URL` do app.
+Importe o polyfill uma vez na entrada do app, antes de montar `AccountOpeningView` ou `FaceVerificationView`:
+
+```ts
+import 'react-native-get-random-values';
+```
+
+O pacote interpreta os endereços da jornada e de retorno no iOS e Android sem alterar a implementação global de `URL` do app. Se `crypto.getRandomValues` não estiver disponível no ambiente, a view não abre a WebView e reporta `{ kind: 'unsupported', description }` em `onLoadError`.
 
 ## Permissões
 
@@ -116,7 +125,7 @@ Enquanto a página carrega, a view mostra "Carregando…". Se a página não car
 ```tsx
 <AccountOpeningView
   url={embedUrl}
-  onLoadError={(error) => log('abertura não carregou', error.kind)} // 'network' | 'http' | 'crash' | 'timeout'
+  onLoadError={(error) => log('abertura não carregou', error.kind)} // 'network' | 'http' | 'crash' | 'timeout' | 'unsupported'
   renderLoading={() => <MeuSpinner />} // opcional
   renderError={(error, retry) => <MeuErro onRetry={retry} />} // opcional
   loadTimeoutMs={30_000} // 0 espera para sempre
@@ -203,12 +212,12 @@ Um link novo pede o código de confirmação de novo (`session-required`) e reto
 
 ## Erros
 
-| Onde                                 | Como aparece                                                                                                                                                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A página não carregou                | `onLoadError` com `kind` (`network` com `code`/`description` do sistema, `http` com `status`, `crash`, `timeout`); a view mostra o erro e o botão. No hook, `opening.loadError`; o `status` segue `open`. |
-| `fetchSession` falhou                | `status: 'error'`, causa em `opening.error`.                                                                                                                                                              |
-| O link não é de app                  | `AccountOpeningView` e `FaceVerificationView` lançam na montagem: peça o link com `embed.host = 'app'`.                                                                                                   |
-| A API recusou algo dentro da jornada | Evento `error { code }`; a página já tratou.                                                                                                                                                              |
+| Onde                                 | Como aparece                                                                                                                                                                                                                                                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A página não carregou                | `onLoadError` com `kind` (`network` com `code`/`description` do sistema, `http` com `status`, `crash`, `timeout`, `unsupported` quando `crypto.getRandomValues` falta no ambiente); a view mostra o erro e o botão. No hook, `opening.loadError`; o `status` segue `open`. |
+| `fetchSession` falhou                | `status: 'error'`, causa em `opening.error`.                                                                                                                                                                                                                               |
+| O link não é de app                  | `AccountOpeningView` e `FaceVerificationView` lançam na montagem: peça o link com `embed.host = 'app'`.                                                                                                                                                                    |
+| A API recusou algo dentro da jornada | Evento `error { code }`; a página já tratou.                                                                                                                                                                                                                               |
 
 ## Expo e Expo Go
 

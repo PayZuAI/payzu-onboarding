@@ -4,10 +4,10 @@ Use o SDK no servidor para criar propostas, iniciar autenticações faciais, aco
 
 ## Instalação
 
-Use Ruby 3.1 ou superior e Git. Adicione a gem ao `Gemfile` e execute `bundle install`.
+Use Ruby 3.1 ou superior. Adicione a gem ao `Gemfile` e execute `bundle install`.
 
 ```ruby
-gem 'payzu-onboarding', git: 'https://github.com/PayZuAI/payzu-onboarding.git', tag: '0.3.1', glob: 'packages/ruby/*.gemspec'
+gem 'payzu-onboarding'
 ```
 
 Se usar `PayZu::Onboarding::Auth.google`, adicione também `gem 'googleauth'` ao `Gemfile`.

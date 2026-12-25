@@ -342,4 +342,49 @@ describe('AccountOpening', () => {
     );
     assert.equal(await client.token(), 'tok_1');
   });
+
+  it('funciona sem AbortSignal.any preservando o cancelamento do chamador e o timeout', async () => {
+    const originalAny = AbortSignal.any;
+    Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true, writable: true });
+    try {
+      let seenSignal;
+      const stub = {
+        fetch: async (input, init) => {
+          seenSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+          return json(200, { id: 'p_compat' });
+        },
+      };
+      const result = await clientOf(stub, { timeoutMs: 5_000 }).proposals.get({ id: 'p_compat' });
+      assert.equal(result.id, 'p_compat');
+      assert.ok(seenSignal instanceof AbortSignal);
+
+      const controller = new AbortController();
+      const aborting = {
+        fetch: async (_input, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true });
+            controller.abort(new Error('cancelado'));
+          }),
+      };
+      await assert.rejects(
+        clientOf(aborting, { timeoutMs: 5_000 }).api.GET('/v1/proposals/lookup', {
+          params: { query: { id: 'p_1' } },
+          signal: controller.signal,
+        }),
+        { message: 'cancelado' },
+      );
+
+      const stalling = {
+        fetch: async (_input, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true });
+          }),
+      };
+      await assert.rejects(clientOf(stalling, { timeoutMs: 50 }).proposals.get({ id: 'p_timeout' }), (error) => {
+        return error instanceof AccountOpeningError && error.kind === 'network';
+      });
+    } finally {
+      Object.defineProperty(AbortSignal, 'any', { value: originalAny, configurable: true, writable: true });
+    }
+  });
 });

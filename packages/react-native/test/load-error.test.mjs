@@ -8,6 +8,7 @@ import {
   isCancelledNavigation,
   messagesOf,
   networkErrorOf,
+  UNSUPPORTED_CRYPTO_ERROR,
 } from '../dist/load-error.js';
 
 describe('erros de carga da página', () => {
@@ -53,6 +54,7 @@ describe('erros de carga da página', () => {
     assert.equal(hintOf(crashErrorOf(true), DEFAULT_MESSAGES), DEFAULT_MESSAGES.crashHint);
     assert.equal(hintOf({ kind: 'timeout' }, DEFAULT_MESSAGES), DEFAULT_MESSAGES.networkHint);
     assert.equal(hintOf(networkErrorOf({}), messagesOf({ networkHint: 'Sem rede' })), 'Sem rede');
+    assert.equal(hintOf(UNSUPPORTED_CRYPTO_ERROR, DEFAULT_MESSAGES), UNSUPPORTED_CRYPTO_ERROR.description);
     assert.deepEqual(crashErrorOf('x'), { kind: 'crash', didCrash: null });
   });
 });

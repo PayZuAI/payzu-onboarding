@@ -4,11 +4,10 @@ No servidor, use PHP 8.1 ou superior com as extensões `curl`, `json` e `mbstrin
 
 ## Instalação
 
-Na pasta que contém o `composer.json` do seu projeto, cadastre o repositório público da PayZu e instale o SDK pela tag.
+Na pasta que contém o `composer.json` do seu projeto, instale o SDK.
 
 ```sh
-composer config repositories.payzu-onboarding vcs https://github.com/PayZuAI/payzu-onboarding.git
-composer require payzu/onboarding:0.3.1
+composer require payzu/onboarding
 ```
 
 ## Consultar uma proposta

@@ -19,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';
-import { createNonce, type AccountOpeningEvent } from './bridge.js';
+import { createNonce, isSafeExternalUrl, type AccountOpeningEvent } from './bridge.js';
 import {
   crashErrorOf,
   hintOf,
@@ -28,12 +28,13 @@ import {
   messagesOf,
   networkErrorOf,
   TIMEOUT_ERROR,
+  UNSUPPORTED_CRYPTO_ERROR,
   type AccountOpeningLoadError,
   type AccountOpeningMessages,
 } from './load-error.js';
 import type { ReturnHint } from './navigation.js';
 import { useLatest } from './use-latest.js';
-import { webViewPropsOf } from './webview-props.js';
+import { assertAppEmbedUrl, webViewPropsOf } from './webview-props.js';
 
 const DEFAULT_LOAD_TIMEOUT_MS = 30_000;
 // A content process that dies is brought back once without a word; the second time the person decides.
@@ -74,20 +75,40 @@ interface LoadState {
 
 const INITIAL_LOAD: LoadState = { attempt: 0, loading: true, error: null };
 
-// One load of the page at a time: loading until the top frame finishes, failed when the navigation is refused or
-// times out, and a new attempt (a new WebView) on retry.
-const useLoadState = (loadTimeoutMs: number, onLoadError: ((error: AccountOpeningLoadError) => void) | undefined) => {
-  const [state, setState] = useState<LoadState>(INITIAL_LOAD);
+const tryCreateNonce = (): string | null => {
+  try {
+    return createNonce();
+  } catch {
+    return null;
+  }
+};
+
+const useLoadState = (
+  loadTimeoutMs: number,
+  onLoadError: ((error: AccountOpeningLoadError) => void) | undefined,
+  initialError: AccountOpeningLoadError | null,
+  onRetryCheck: () => AccountOpeningLoadError | null,
+) => {
+  const [state, setState] = useState<LoadState>(() =>
+    initialError ? { attempt: 0, loading: false, error: initialError } : INITIAL_LOAD,
+  );
   const mounted = useRef(true);
   const recoveries = useRef(0);
+  const reportedInitial = useRef(-1);
   const report = useLatest(onLoadError);
-  // Strict Mode runs the effect twice in development: the setup restores what the cleanup turned off.
+  const checkBeforeRetry = useLatest(onRetryCheck);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (initialError && state.error === initialError && reportedInitial.current !== state.attempt) {
+      reportedInitial.current = state.attempt;
+      report.current?.(initialError);
+    }
+  }, [initialError, state.error, state.attempt, report]);
   const fail = useCallback(
     (error: AccountOpeningLoadError) => {
       if (!mounted.current) return;
@@ -98,8 +119,13 @@ const useLoadState = (loadTimeoutMs: number, onLoadError: ((error: AccountOpenin
   );
   const retry = useCallback(() => {
     if (!mounted.current) return;
+    const nextError = checkBeforeRetry.current();
+    if (nextError) {
+      setState((current) => ({ attempt: current.attempt + 1, loading: false, error: nextError }));
+      return;
+    }
     setState((current) => ({ attempt: current.attempt + 1, loading: true, error: null }));
-  }, []);
+  }, [checkBeforeRetry]);
   const recover = useCallback(
     (error: AccountOpeningLoadError) => {
       if (!mounted.current) return;
@@ -216,30 +242,40 @@ interface AccountOpeningPageProps extends AccountOpeningViewProps {
 
 // One page of the journey: its nonce, its attempts and its timeout live as long as this instance does.
 export const AccountOpeningPage = forwardRef<AccountOpeningViewHandle, AccountOpeningPageProps>((props, ref) => {
-  const [nonce] = useState(createNonce);
+  assertAppEmbedUrl(props.url);
+  const [nonce, setNonce] = useState<string | null>(tryCreateNonce);
   const onEvent = useLatest(props.onEvent);
   const onReturn = useLatest(props.onReturn);
-  const load = useLoadState(props.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS, props.onLoadError);
+  const initialError = nonce === null ? UNSUPPORTED_CRYPTO_ERROR : null;
+  const load = useLoadState(props.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS, props.onLoadError, initialError, () => {
+    if (nonce !== null) return null;
+    const next = tryCreateNonce();
+    if (next !== null) setNonce(next);
+    return next === null ? UNSUPPORTED_CRYPTO_ERROR : null;
+  });
   useImperativeHandle(ref, () => ({ reload: load.retry }), [load.retry]);
   const messages = useMemo(() => messagesOf(props.messages), [props.messages]);
   const webViewProps = useMemo(
     () =>
-      webViewPropsOf({
-        url: props.url,
-        nonce,
-        isEphemeral: props.isEphemeral ?? false,
-        onEvent: (event) => onEvent.current?.(event),
-        onReturn: (hint) => onReturn.current?.(hint),
-        openExternal: (url) => {
-          Linking.openURL(url).catch(() => undefined);
-        },
-      }),
+      nonce === null
+        ? null
+        : webViewPropsOf({
+            url: props.url,
+            nonce,
+            isEphemeral: props.isEphemeral ?? false,
+            onEvent: (event) => onEvent.current?.(event),
+            onReturn: (hint) => onReturn.current?.(hint),
+            openExternal: (url) => {
+              if (isSafeExternalUrl(url)) Linking.openURL(url).catch(() => undefined);
+            },
+          }),
     [props.url, props.isEphemeral, nonce, onEvent, onReturn],
   );
   return (
     <View style={[styles.root, props.style]} testID={props.testID}>
-      {/* The library types the component with a generic that defaults to `undefined`; `object` keeps the props as they are. */}
-      <WebView<object> key={load.attempt} {...webViewProps} {...load.handlers} style={styles.page} />
+      {webViewProps ? (
+        <WebView<object> key={load.attempt} {...webViewProps} {...load.handlers} style={styles.page} />
+      ) : null}
       <Overlay
         loading={load.loading}
         error={load.error}

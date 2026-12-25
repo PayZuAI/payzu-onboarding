@@ -7,7 +7,7 @@ Use o SDK no servidor para criar propostas, iniciar autenticações faciais, aco
 Use Go 1.23 ou superior. Na pasta do seu módulo, execute o comando abaixo. O SDK usa apenas a biblioteca padrão.
 
 ```sh
-go get github.com/PayZuAI/payzu-onboarding/packages/go@v0.3.1
+go get github.com/PayZuAI/payzu-onboarding/packages/go@v0.4.0
 ```
 
 ## Consultar uma proposta

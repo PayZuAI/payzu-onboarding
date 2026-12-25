@@ -218,6 +218,30 @@ paths:
                     code: audience_disabled
                     requestId: req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10
                     errors: []
+        "429":
+          description: Excesso de tentativas ou de requisições.
+          headers:
+            Retry-After:
+              required: true
+              schema:
+                type: integer
+                minimum: 1
+              description: Segundos até poder tentar de novo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                too_many_requests:
+                  summary: too_many_requests
+                  value:
+                    type: https://api.abrirconta.payzu.com.br/errors/too_many_requests
+                    title: too_many_requests
+                    status: 429
+                    detail: Muitas requisições em pouco tempo. Aguarde o prazo do header Retry-After e tente de novo.
+                    code: too_many_requests
+                    requestId: req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10
+                    errors: []
         "503":
           description: Dependência indisponível.
           content:
@@ -608,6 +632,16 @@ paths:
                     code: rate_limited
                     requestId: req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10
                     errors: []
+                too_many_requests:
+                  summary: too_many_requests
+                  value:
+                    type: https://api.abrirconta.payzu.com.br/errors/too_many_requests
+                    title: too_many_requests
+                    status: 429
+                    detail: Muitas requisições em pouco tempo. Aguarde o prazo do header Retry-After e tente de novo.
+                    code: too_many_requests
+                    requestId: req_3f1c2b7e-8a1d-4c55-9d0e-2f6a1b9c4d10
+                    errors: []
         "503":
           description: Dependência indisponível.
           content:
@@ -967,7 +1001,7 @@ paths:
                   clientCode: painel-4472
                   type: COMPANY
                   taxId: 11.222.333/0001-81
-                  contact: financeiro@empresa.com.br
+                  contact: "5573991699000"
                   embed:
                     origin: https://painel.exemplo.com.br
               empresa:
@@ -982,6 +1016,8 @@ paths:
                       legalName: Empresa Exemplo Ltda
                       tradeName: Exemplo
                       email: contato@empresa.com.br
+                      website: https://www.empresa.com.br
+                      businessDescription: Vendemos roupas e acessórios na nossa loja virtual, com entrega em todo o Brasil e pagamento por Pix, cartão ou boleto.
                     members:
                       members:
                         - taxId: "12345678909"
@@ -2851,6 +2887,7 @@ info:
     | 422 | `face_provider_unavailable` | O tenant não tem provedor de captura de face configurado. |
     | 422 | `onboarding_template_unavailable` | Template de onboarding inexistente, arquivado, sem versão publicada ou de outro tipo de sujeito. |
     | 429 | `rate_limited` | Limite de tentativas excedido para este documento. Aguarde o prazo do header Retry-After. |
+    | 429 | `too_many_requests` | Muitas requisições em pouco tempo. Aguarde o prazo do header Retry-After e tente de novo. |
     | 503 | `compliance_unavailable` | O compliance não respondeu à leitura da solicitação. O aviso fica registrado e a varredura relê; reenvie mais tarde. |
     | 503 | `domain_unavailable` | Este ambiente não aceita domínio próprio. |
     | 503 | `embed_unavailable` | O serviço não consegue assinar links embutidos neste ambiente. |
@@ -3671,11 +3708,13 @@ components:
                   - canceled
                 description: "Status da tentativa: `pending` (aberta, esperando a captura ou o resultado), `approved`, `rejected` (motivo em `rejection_reason`), `expired` (o prazo `expires_at` passou com ela aberta) ou `canceled` (encerrada sem resultado; motivo em `rejection_reason`)."
               check_kind:
+                nullable: true
+                description: "Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física. Nulo na chave de empresa integradora."
                 type: string
                 enum:
                   - face_auth
                   - pf_onboarding
-                description: "Tipo da captura: `face_auth`, a face comparada com a captura de referência que o CPF já tem; `pf_onboarding`, quando o CPF ainda não tinha captura de referência e a tentativa abriu o cadastro da pessoa física."
+                  - null
               tax_id:
                 type: string
                 pattern: ^\d{11}$
@@ -5159,6 +5198,9 @@ x-error-catalog:
   - code: rate_limited
     status: 429
     message: Limite de tentativas excedido para este documento. Aguarde o prazo do header Retry-After.
+  - code: too_many_requests
+    status: 429
+    message: Muitas requisições em pouco tempo. Aguarde o prazo do header Retry-After e tente de novo.
   - code: unsupported_grant_type
     status: 400
     message: grant_type diferente de token-exchange.

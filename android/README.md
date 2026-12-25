@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     google()
     mavenCentral()
     maven {
-      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.3.1/maven/")
+      url = uri("https://raw.githubusercontent.com/PayZuAI/payzu-onboarding/0.4.0/maven/")
       content {
         includeModule("br.com.payzu", "onboarding")
         includeModule("br.com.payzu", "onboarding-compose")
@@ -28,7 +28,7 @@ No `build.gradle.kts` do módulo com Compose, inclua o artefato abaixo. Ele já 
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:onboarding-compose:0.3.1")
+  implementation("br.com.payzu:onboarding-compose:0.4.0")
 }
 ```
 
@@ -36,7 +36,7 @@ Se sua tela usa Views, instale apenas o módulo principal.
 
 ```kotlin
 dependencies {
-  implementation("br.com.payzu:onboarding:0.3.1")
+  implementation("br.com.payzu:onboarding:0.4.0")
 }
 ```
 

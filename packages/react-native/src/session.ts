@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AccountOpeningLoadError } from './load-error.js';
 import { useLatest } from './use-latest.js';
 import { assertAppEmbedUrl } from './webview-props.js';
@@ -33,12 +33,23 @@ export const useEmbeddedSession = <Session extends { url: string }, Event, Statu
   const [error, setError] = useState<unknown>(null);
   const [loadError, setLoadError] = useState<AccountOpeningLoadError | null>(null);
   const fetchSession = useLatest(source);
+  const mounted = useRef(true);
+  const activeGeneration = useRef<number | null>(null);
   // Counts the openings: a fetch whose number is no longer the current one is late.
   const generation = useRef(0);
   const lateHandlers = useRef(new Map<number, (session: Session) => void>());
 
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      generation.current += 1;
+    };
+  }, []);
+
   const present = async (): Promise<void> => {
     const current = (generation.current += 1);
+    activeGeneration.current = current;
     setStatus('loading');
     setSession(null);
     setLastEvent(null);
@@ -46,7 +57,7 @@ export const useEmbeddedSession = <Session extends { url: string }, Event, Statu
     setLoadError(null);
     try {
       const next = await fetchSession.current();
-      if (generation.current !== current) {
+      if (generation.current !== current || !mounted.current) {
         lateHandlers.current.get(current)?.(next);
         return;
       }
@@ -54,19 +65,23 @@ export const useEmbeddedSession = <Session extends { url: string }, Event, Statu
       setSession(next);
       setStatus('open');
     } catch (cause) {
-      if (generation.current !== current) return;
+      if (generation.current !== current || !mounted.current) return;
       setSession(null);
       setError(cause);
       setStatus('error');
     } finally {
+      if (activeGeneration.current === current) activeGeneration.current = null;
       lateHandlers.current.delete(current);
     }
   };
 
   const abandon = (onLate?: (session: Session) => void): void => {
-    if (onLate) lateHandlers.current.set(generation.current, onLate);
+    if (onLate && activeGeneration.current !== null) {
+      lateHandlers.current.set(activeGeneration.current, onLate);
+    }
+    activeGeneration.current = null;
     generation.current += 1;
-    setSession(null);
+    if (mounted.current) setSession(null);
   };
 
   const dismiss = (): void => {

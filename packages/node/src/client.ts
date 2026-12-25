@@ -1,5 +1,5 @@
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
-import { accessTokenProviderOf, type AuthOptions, type TokenProvider } from './auth.js';
+import { accessTokenProviderOf, ensureSecureUrl, timeoutMsOf, type AuthOptions, type TokenProvider } from './auth.js';
 import { AccountOpeningError } from './errors.js';
 import type { paths } from './generated/api.js';
 
@@ -12,6 +12,7 @@ export interface AccountOpeningOptions {
   // Scopes to ask for in the exchange; absent, every scope of the grant.
   scopes?: string[];
   fetch?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export type ApiClient = Client<paths>;
@@ -25,22 +26,41 @@ const requireOption = (value: string | undefined, name: string): string => {
   return value;
 };
 
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-// A destination that may carry the ID token and the API token: https only, and http only on this computer (tests,
-// local API).
-const isSecureDestination = (url: string): boolean => {
-  const parsed = URL.canParse(url) ? new URL(url) : null;
-  return (
-    parsed !== null && (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && LOOPBACK.has(parsed.hostname)))
-  );
+const combineSignals = (existing: AbortSignal, deadline: AbortSignal): AbortSignal => {
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([existing, deadline]);
+  const controller = new AbortController();
+  const abort = (source: AbortSignal) => {
+    if (!controller.signal.aborted) controller.abort(source.reason);
+  };
+  if (existing.aborted) {
+    abort(existing);
+    return controller.signal;
+  }
+  if (deadline.aborted) {
+    abort(deadline);
+    return controller.signal;
+  }
+  const onExisting = () => {
+    deadline.removeEventListener('abort', onDeadline);
+    abort(existing);
+  };
+  const onDeadline = () => {
+    existing.removeEventListener('abort', onExisting);
+    abort(deadline);
+  };
+  existing.addEventListener('abort', onExisting, { once: true });
+  deadline.addEventListener('abort', onDeadline, { once: true });
+  return controller.signal;
 };
 
-const ensureSecureUrl = (url: string): string => {
-  if (!isSecureDestination(url)) {
-    throw new AccountOpeningError('baseUrl precisa ser https (http só em localhost).', { kind: 'invalid_request' });
-  }
-  return url;
+const guardedFetchOf = (baseFetch: typeof fetch, timeoutMs: number): typeof fetch => {
+  const guarded: typeof fetch = (input, init) => {
+    const deadline = AbortSignal.timeout(timeoutMs);
+    const existingSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+    const signal = existingSignal ? combineSignals(existingSignal, deadline) : deadline;
+    return baseFetch(input, { ...init, redirect: 'error', signal });
+  };
+  return guarded;
 };
 
 // The typed HTTP client behind every resource: adds the bearer token to each request and turns every refusal into
@@ -48,14 +68,16 @@ const ensureSecureUrl = (url: string): string => {
 export const buildApiClient = (options: AccountOpeningOptions): { client: ApiClient; token: TokenProvider } => {
   const baseUrl = ensureSecureUrl(normalizeBaseUrl(requireOption(options.baseUrl, 'baseUrl')));
   const audience = requireOption(options.audience, 'audience');
+  const timeoutMs = timeoutMsOf(options.timeoutMs);
   const fetchApi = options.fetch ?? globalThis.fetch;
   const token = accessTokenProviderOf(options.auth, {
     baseUrl,
     audience,
+    timeoutMs,
     ...(options.scopes ? { scopes: options.scopes } : {}),
     fetch: fetchApi,
   });
-  const client = createClient<paths>({ baseUrl, fetch: fetchApi });
+  const client = createClient<paths>({ baseUrl, fetch: guardedFetchOf(fetchApi, timeoutMs) });
   const authorization: Middleware = {
     // Checked on every request too: `api` lets a call pick another baseUrl.
     async onRequest({ request }) {

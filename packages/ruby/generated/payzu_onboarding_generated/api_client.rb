@@ -34,7 +34,7 @@ module PayZuOnboardingGenerated
     # @option config [Configuration] Configuration for initializing the object, default to Configuration.default
     def initialize(config = Configuration.default)
       @config = config
-      @user_agent = "payzu-onboarding-ruby/0.3.1"
+      @user_agent = "payzu-onboarding-ruby/0.4.0"
       @default_headers = {
         'Content-Type' => 'application/json',
         'User-Agent' => @user_agent
